@@ -1,0 +1,12 @@
+{% extends 'layouts/base.html' %}
+{% block title %}403 — Access Denied{% endblock %}
+{% block body %}
+<div class="vd-auth-wrapper">
+  <div class="vd-auth-card text-center">
+    <i class="bi bi-shield-x text-danger fs-1 mb-2 d-block"></i>
+    <h1 class="h4 fw-bold">403 — Access Denied</h1>
+    <p class="text-muted-vd small mb-4">Your account role does not have authorization to view or modify this resource.</p>
+    <a href="{% url 'core:dashboard_router' %}" class="btn btn-vd-primary">Return to Dashboard</a>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,79 @@
+{% extends 'layouts/voter_base.html' %}
+{% load votedin_tags %}
+{% block title %}{{ tr.profile }}{% endblock %}
+
+{% block content %}
+<div class="vd-page-header">
+  <div>
+    <h1 class="vd-page-title">Voter Profile &amp; Identity Verification</h1>
+    <p class="vd-page-subtitle">Keep your institutional profile accurate and submit identity details for administrator verification.</p>
+  </div>
+  <span class="vd-badge {{ profile.identity_verification_status|status_badge }}">
+    {{ profile.get_identity_verification_status_display }}
+  </span>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="vd-card">
+      <div class="vd-card-body text-center">
+        {% if request.user.profile_photo %}
+        <img src="{{ request.user.profile_photo.url }}" class="vd-avatar vd-avatar-lg mx-auto mb-3" style="width:84px;height:84px;" alt="Profile">
+        {% else %}
+        <div class="vd-avatar vd-avatar-lg mx-auto mb-3" style="width:84px;height:84px;font-size:30px;">{{ request.user.display_name|slice:":1"|upper }}</div>
+        {% endif %}
+        <h2 class="h6 fw-bold mb-0">{{ request.user.display_name }}</h2>
+        <div class="small text-muted-vd mb-3">{{ request.user.username }} &middot; {{ request.user.email }}</div>
+
+        <dl class="row text-start small mb-0 border-top pt-3" style="border-color: var(--vd-border) !important;">
+          <dt class="col-6 text-muted-vd">Account Status</dt>
+          <dd class="col-6">{% if request.user.is_active %}Active{% else %}Inactive{% endif %}</dd>
+          <dt class="col-6 text-muted-vd">Email Verified</dt>
+          <dd class="col-6">{% if request.user.is_email_verified %}Yes{% else %}No{% endif %}</dd>
+          <dt class="col-6 text-muted-vd">Membership</dt>
+          <dd class="col-6">{{ profile.get_membership_status_display }}</dd>
+          <dt class="col-6 text-muted-vd">Verification</dt>
+          <dd class="col-6">{{ profile.get_identity_verification_status_display }}</dd>
+        </dl>
+
+        {% if profile.rejection_reason %}
+        <div class="alert alert-danger text-start small mt-3 mb-0">
+          <strong>Rejection Note:</strong> {{ profile.rejection_reason }}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="vd-card">
+      <div class="vd-card-header"><h2 class="vd-card-title">Academic &amp; Identity Details</h2></div>
+      <div class="vd-card-body">
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+          <div class="row g-3">
+            <div class="col-md-6"><label class="form-label">Full Name *</label>{{ form.full_name }}</div>
+            <div class="col-md-6"><label class="form-label">Phone</label>{{ form.phone }}</div>
+            <div class="col-md-6"><label class="form-label">University / Institution</label>{{ form.institution }}</div>
+            <div class="col-md-6"><label class="form-label">Department</label>{{ form.department }}</div>
+            <div class="col-md-6"><label class="form-label">Student ID</label>{{ form.student_id }}</div>
+            <div class="col-md-6"><label class="form-label">Intake / Batch</label>{{ form.intake }}</div>
+            <div class="col-md-6"><label class="form-label">Profile Photo</label>{{ form.profile_photo }}</div>
+            <div class="col-md-6"><label class="form-label">Verification Document (ID Card Image/PDF)</label>{{ form.verification_document }}</div>
+            <div class="col-12"><label class="form-label">Verification Notes</label>{{ form.verification_notes }}</div>
+          </div>
+
+          <div class="mt-4 d-flex flex-wrap gap-2">
+            <button type="submit" class="btn btn-vd-outline">Save Profile</button>
+            {% if profile.identity_verification_status == 'UNVERIFIED' or profile.identity_verification_status == 'REJECTED' %}
+            <button type="submit" name="submit_verification" value="1" class="btn btn-vd-primary">
+              <i class="bi bi-patch-check me-1"></i>Save &amp; Submit for Identity Verification
+            </button>
+            {% endif %}
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

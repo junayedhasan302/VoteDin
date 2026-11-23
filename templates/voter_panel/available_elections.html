@@ -1,0 +1,68 @@
+{% extends 'layouts/voter_base.html' %}
+{% load votedin_tags %}
+{% block title %}{{ tr.available_elections }}{% endblock %}
+
+{% block content %}
+<div class="vd-page-header">
+  <div>
+    <h1 class="vd-page-title">{{ tr.available_elections }}</h1>
+    <p class="vd-page-subtitle">Eligibility is evaluated dynamically on the server for every election.</p>
+  </div>
+  <div class="btn-group btn-group-sm">
+    <a href="?show=relevant" class="btn {% if show_all != 'eligible' %}btn-vd-primary{% else %}btn-vd-outline{% endif %}">All Active</a>
+    <a href="?show=eligible" class="btn {% if show_all == 'eligible' %}btn-vd-primary{% else %}btn-vd-outline{% endif %}">Eligible Only</a>
+  </div>
+</div>
+
+<div class="row g-3">
+  {% for card in cards %}
+  <div class="col-md-6">
+    <div class="vd-card h-100 d-flex flex-column">
+      <div class="vd-card-body flex-grow-1">
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+          <div>
+            <span class="vd-badge {{ card.effective_status|status_badge }}">{{ card.election.effective_status_display }}</span>
+            <span class="vd-badge badge-status-completed">{{ card.election.get_election_type_display }}</span>
+          </div>
+          {% if card.has_voted %}
+            <span class="vd-badge badge-status-upcoming"><i class="bi bi-check2-all"></i>{{ tr.already_voted }}</span>
+          {% elif card.eligibility.is_eligible %}
+            <span class="vd-badge badge-status-active"><i class="bi bi-check-circle"></i>{{ tr.eligible }}</span>
+          {% else %}
+            <span class="vd-badge badge-status-cancelled"><i class="bi bi-x-circle"></i>{{ tr.ineligible }}</span>
+          {% endif %}
+        </div>
+
+        <h2 class="h6 fw-bold mb-1">{{ card.election.title }}</h2>
+        <p class="text-muted-vd small mb-2">{{ card.election.description|truncatechars:140 }}</p>
+        <div class="small text-muted-vd">
+          {{ card.election.start_time|date:"M d, H:i" }} &ndash; {{ card.election.end_time|date:"M d, Y H:i" }} &middot;
+          {{ card.election.get_voting_method_display }}
+        </div>
+
+        {% if not card.eligibility.is_eligible %}
+        <div class="alert alert-danger py-2 px-3 mt-3 mb-0 small">
+          <strong>Not Eligible:</strong> {{ card.eligibility.summary }}
+        </div>
+        {% endif %}
+      </div>
+      <div class="px-3 py-2 border-top d-flex justify-content-between align-items-center" style="border-color: var(--vd-border) !important;">
+        <a href="{% url 'voting:voter_election_detail' card.election.slug %}" class="btn btn-vd-outline btn-sm py-1">Details &amp; Candidates</a>
+        {% if card.can_vote_now %}
+        <a href="{% url 'voting:voter_cast_vote' card.election.slug %}" class="btn btn-vd-primary btn-sm py-1 px-3"><i class="bi bi-check2-square me-1"></i>{{ tr.cast_vote }}</a>
+        {% elif card.has_voted %}
+        <span class="small text-success fw-semibold">Ballot Recorded</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12">
+    <div class="vd-card vd-empty-state">
+      <i class="bi bi-ballot"></i>
+      No active elections matching this filter.
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

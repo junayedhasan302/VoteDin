@@ -1,0 +1,45 @@
+{% extends 'layouts/voter_base.html' %}
+{% load votedin_tags %}
+{% block title %}{{ tr.my_participation }}{% endblock %}
+
+{% block content %}
+<div class="vd-page-header">
+  <div>
+    <h1 class="vd-page-title">{{ tr.my_participation }}</h1>
+    <p class="vd-page-subtitle">Record of elections you have participated in. Candidate choices are never linked to or displayed in your participation history.</p>
+  </div>
+</div>
+
+<div class="vd-card">
+  <div class="table-responsive">
+    <table class="vd-table">
+      <thead>
+        <tr>
+          <th>Election</th>
+          <th>Type</th>
+          <th>Participated At</th>
+          <th>Receipt Code</th>
+          <th>Election Status</th>
+          <th class="text-end">{{ tr.results }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in participations %}
+        <tr>
+          <td class="fw-semibold">{{ p.election.title }}</td>
+          <td class="small text-muted-vd">{{ p.election.get_election_type_display }}</td>
+          <td class="small text-muted-vd">{{ p.voted_at|date:"Y-m-d H:i" }}</td>
+          <td><code>{{ p.receipt_code }}</code></td>
+          <td><span class="vd-badge {{ p.election.effective_status|status_badge }}">{{ p.election.effective_status_display }}</span></td>
+          <td class="text-end">
+            <a href="{% url 'voting:voter_election_detail' p.election.slug %}" class="btn btn-vd-outline btn-sm py-1 px-2">Open</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="vd-empty-state"><i class="bi bi-receipt"></i>You have not participated in any elections yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends 'layouts/admin_base.html' %}
+{% load votedin_tags %}
+{% block title %}{{ tr.reports }}{% endblock %}
+
+{% block content %}
+<div class="vd-page-header">
+  <div>
+    <h1 class="vd-page-title">Election Reports &amp; Exports</h1>
+    <p class="vd-page-subtitle">Download aggregated CSV datasets, official PDF reports, or printable election summaries. Secret ballot privacy is strictly preserved.</p>
+  </div>
+</div>
+
+<div class="vd-card">
+  <div class="table-responsive">
+    <table class="vd-table">
+      <thead>
+        <tr>
+          <th>Election</th>
+          <th>Status</th>
+          <th>Ballots</th>
+          <th>Turnout</th>
+          <th class="text-end">Export Options</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in summaries %}
+        <tr>
+          <td>
+            <div class="fw-semibold">{{ s.election.title }}</div>
+            <div class="text-muted-vd small">{{ s.election.start_time|date:"Y-m-d" }} &ndash; {{ s.election.end_time|date:"Y-m-d" }}</div>
+          </td>
+          <td><span class="vd-badge {{ s.election.effective_status|status_badge }}">{{ s.election.effective_status_display }}</span></td>
+          <td>{{ s.total_ballots }}</td>
+          <td>{{ s.turnout_rate }}%</td>
+          <td class="text-end text-nowrap">
+            <a href="{% url 'results:export_csv' s.election.slug %}" class="btn btn-vd-outline btn-sm py-1 px-2"><i class="bi bi-filetype-csv me-1"></i>CSV</a>
+            <a href="{% url 'results:export_pdf' s.election.slug %}" class="btn btn-vd-outline btn-sm py-1 px-2"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</a>
+            <a href="{% url 'results:printable_report' s.election.slug %}" target="_blank" class="btn btn-vd-outline btn-sm py-1 px-2"><i class="bi bi-printer me-1"></i>Print</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="vd-empty-state"><i class="bi bi-file-earmark-bar-graph"></i>{{ tr.no_records }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

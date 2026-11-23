@@ -1,0 +1,176 @@
+{% extends 'layouts/admin_base.html' %}
+{% load votedin_tags %}
+{% block title %}Eligibility — {{ election.title }}{% endblock %}
+
+{% block content %}
+<div class="vd-page-header">
+  <div>
+    <h1 class="vd-page-title">Eligibility Rules: {{ election.title }}</h1>
+    <p class="vd-page-subtitle">Backend-enforced eligibility criteria. Currently <strong>{{ eligible_total }}</strong> of {{ total_voters }} registered voters match.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'elections:election_detail' election.pk %}" class="btn btn-vd-outline btn-sm">Back to Election</a>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Main Rule Editor -->
+  <div class="col-lg-7">
+    <div class="vd-card mb-4">
+      <div class="vd-card-header"><h2 class="vd-card-title">Rule Configuration</h2></div>
+      <div class="vd-card-body">
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="save_rule">
+
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label">Condition Logic Operator</label>
+              {{ form.logic_operator }}
+              <div class="form-text">AND requires every configured attribute condition to match; OR allows any matching condition. Security gates below always apply.</div>
+            </div>
+
+            <div class="col-12">
+              <div class="d-flex flex-wrap gap-4 py-2 px-3 rounded" style="background-color: var(--vd-bg-subtle); border: 1px solid var(--vd-border);">
+                <div class="form-check">{{ form.require_active_account }}<label class="form-check-label ms-1">Active Account Required</label></div>
+                <div class="form-check">{{ form.require_verified_identity }}<label class="form-check-label ms-1">Verified Identity Required</label></div>
+                <div class="form-check">{{ form.require_verified_email }}<label class="form-check-label ms-1">Verified Email Required</label></div>
+                <div class="form-check">{{ form.use_manual_voter_list }}<label class="form-check-label ms-1 fw-semibold text-primary">Use Manual Voter List</label></div>
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label">Allowed Institutions</label>
+              <div class="p-2 rounded" style="background-color: var(--vd-bg-subtle); border: 1px solid var(--vd-border); max-height:140px; overflow-y:auto;">
+                {{ form.allowed_institutions }}
+              </div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Allowed Departments</label>
+              <div class="p-2 rounded" style="background-color: var(--vd-bg-subtle); border: 1px solid var(--vd-border); max-height:140px; overflow-y:auto;">
+                {{ form.allowed_departments }}
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label">Allowed Intakes / Batches</label>
+              {{ form.allowed_intakes }}
+              <div class="form-text">Comma-separated, e.g. <code>52, 53</code></div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Allowed Membership Statuses</label>
+              {{ form.allowed_membership_statuses }}
+              <div class="form-text">e.g. <code>ACTIVE</code> or <code>ACTIVE, ALUMNI</code></div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Allowed Institutional Email Domains</label>
+              {{ form.allowed_email_domains }}
+              <div class="form-text">e.g. <code>bubt.edu.bd</code></div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Allowed Student IDs / Prefixes</label>
+              {{ form.allowed_student_ids }}
+              <div class="form-text">Exact IDs or wildcard prefixes like <code>21225103*</code></div>
+            </div>
+            <div class="col-12">
+              <label class="form-label">Rule Notes</label>
+              {{ form.notes }}
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-vd-primary mt-3">Save Eligibility Rules</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Custom Granular Conditions -->
+    <div class="vd-card">
+      <div class="vd-card-header"><h2 class="vd-card-title">Custom Condition Clauses</h2></div>
+      <div class="vd-card-body">
+        {% if custom_conditions %}
+        <div class="mb-3">
+          {% for cond in custom_conditions %}
+          <div class="d-flex justify-content-between align-items-center py-2 border-bottom" style="border-color: var(--vd-border) !important;">
+            <div>
+              <span class="vd-badge badge-status-upcoming">{{ cond.get_field_name_display }}</span>
+              <span class="mx-1 text-muted-vd">{{ cond.get_operator_display }}</span>
+              <code>{{ cond.value }}</code>
+            </div>
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="delete_condition">
+              <input type="hidden" name="condition_id" value="{{ cond.pk }}">
+              <button class="btn btn-vd-danger btn-sm py-0 px-2">Remove</button>
+            </form>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <form method="post" class="row g-2 align-items-end">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="add_condition">
+          <div class="col-md-4"><label class="form-label">Field</label>{{ condition_form.field_name }}</div>
+          <div class="col-md-3"><label class="form-label">Operator</label>{{ condition_form.operator }}</div>
+          <div class="col-md-3"><label class="form-label">Value</label>{{ condition_form.value }}</div>
+          <div class="col-md-2"><button type="submit" class="btn btn-vd-outline btn-sm w-100">Add</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Column: Manual Voter List & Live Evaluator Preview -->
+  <div class="col-lg-5">
+    <div class="vd-card">
+      <div class="vd-card-header">
+        <h2 class="vd-card-title">Live Eligibility Evaluation &amp; Manual List</h2>
+        <span class="vd-badge badge-status-active">{{ eligible_total }}/{{ total_voters }} Eligible</span>
+      </div>
+      <div class="vd-card-body">
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="update_manual_voters">
+          <p class="small text-muted-vd mb-2">Check voters to include in the Manual Voter List (takes effect when "Use Manual Voter List" is checked). Live eligibility status reflects current saved rules:</p>
+          <div style="max-height:520px; overflow-y:auto;" class="border rounded" style="border-color: var(--vd-border) !important;">
+            <table class="vd-table">
+              <thead>
+                <tr>
+                  <th style="width:36px;">List</th>
+                  <th>Voter</th>
+                  <th>Live Evaluation</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in preview_rows %}
+                <tr>
+                  <td>
+                    <input type="checkbox" name="manual_voter_ids" value="{{ row.voter.id }}" class="form-check-input" {% if row.in_manual %}checked{% endif %}>
+                  </td>
+                  <td>
+                    <div class="fw-semibold small">{{ row.voter.display_name }}</div>
+                    <div class="text-muted-vd" style="font-size:11px;">
+                      {{ row.voter.voter_profile.student_id|default:"-" }} &middot;
+                      {{ row.voter.voter_profile.department.code|default:"-" }} &middot;
+                      Intake {{ row.voter.voter_profile.intake|default:"-" }}
+                    </div>
+                  </td>
+                  <td>
+                    {% if row.result.is_eligible %}
+                    <span class="vd-badge badge-status-active">Eligible</span>
+                    {% else %}
+                    <span class="vd-badge badge-status-cancelled">Ineligible</span>
+                    <div class="text-muted-vd mt-1" style="font-size:11px;">{{ row.result.reasons.0 }}</div>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <button type="submit" class="btn btn-vd-outline btn-sm w-100 mt-3">Save Manual Voter Selection</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

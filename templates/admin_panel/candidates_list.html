@@ -1,0 +1,94 @@
+{% extends 'layouts/admin_base.html' %}
+{% load votedin_tags %}
+{% block title %}{{ tr.candidates }}{% endblock %}
+
+{% block content %}
+<div class="vd-page-header">
+  <div>
+    <h1 class="vd-page-title">{{ tr.candidates }}</h1>
+    <p class="vd-page-subtitle">Manage candidate profiles, ballot symbols, and approval status.</p>
+  </div>
+  {% if can_create %}
+  <a href="{% url 'candidates:candidate_create' %}" class="btn btn-vd-primary btn-sm">
+    <i class="bi bi-plus-lg me-1"></i>{{ tr.add_candidate }}
+  </a>
+  {% endif %}
+</div>
+
+<div class="vd-card mb-3">
+  <div class="vd-card-body py-3">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label">Search</label>
+        <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Candidate name, symbol, affiliation...">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Election</label>
+        <select name="election" class="form-select form-select-sm">
+          <option value="">All Elections</option>
+          {% for e in elections %}
+          <option value="{{ e.pk }}" {% if election_id == e.pk|stringformat:"s" %}selected{% endif %}>{{ e.title }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Approval Status</label>
+        <select name="status" class="form-select form-select-sm">
+          <option value="">All</option>
+          {% for val, lbl in statuses %}
+          <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ lbl }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-1">
+        <button type="submit" class="btn btn-vd-primary btn-sm w-100">Filter</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="vd-card">
+  <div class="table-responsive">
+    <table class="vd-table">
+      <thead>
+        <tr>
+          <th>Candidate</th>
+          <th>Symbol</th>
+          <th>Election</th>
+          <th>Affiliation</th>
+          <th>Status</th>
+          <th class="text-end">{{ tr.actions }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for cand in page_obj %}
+        <tr>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              {% if cand.photo %}
+              <img src="{{ cand.photo.url }}" class="vd-avatar" alt="{{ cand.full_name }}">
+              {% else %}
+              <div class="vd-avatar">{{ cand.full_name|slice:":1"|upper }}</div>
+              {% endif %}
+              <span class="fw-semibold">{{ cand.full_name }}</span>
+            </div>
+          </td>
+          <td><span class="vd-badge badge-status-upcoming">{{ cand.symbol }}</span></td>
+          <td><a href="{% url 'elections:election_detail' cand.election_id %}">{{ cand.election.title }}</a></td>
+          <td class="text-muted-vd">{{ cand.affiliation|default:"-" }}</td>
+          <td><span class="vd-badge {{ cand.approval_status|status_badge }}">{{ cand.get_approval_status_display }}</span></td>
+          <td class="text-end text-nowrap">
+            {% if can_create %}
+            <a href="{% url 'candidates:candidate_edit' cand.pk %}" class="btn btn-vd-outline btn-sm py-1 px-2">Edit</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="vd-empty-state"><i class="bi bi-person-badge"></i>{{ tr.no_records }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include 'partials/pagination.html' %}
+{% endblock %}

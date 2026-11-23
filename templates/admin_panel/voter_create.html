@@ -1,0 +1,42 @@
+{% extends 'layouts/admin_base.html' %}
+{% block title %}{{ tr.add_voter }}{% endblock %}
+
+{% block content %}
+<div class="vd-page-header">
+  <div>
+    <h1 class="vd-page-title">Register Voter Account</h1>
+    <p class="vd-page-subtitle">Provision a voter account directly as an administrator.</p>
+  </div>
+  <a href="{% url 'voters:voter_list' %}" class="btn btn-vd-outline btn-sm">Back to Voters</a>
+</div>
+
+<div class="vd-card" style="max-width:780px;">
+  <div class="vd-card-body">
+    <form method="post">
+      {% csrf_token %}
+      <div class="row g-3">
+        <div class="col-md-6"><label class="form-label">Full Name *</label>{{ form.full_name }}</div>
+        <div class="col-md-6"><label class="form-label">Username *</label>{{ form.username }}{% if form.username.errors %}<div class="text-danger small">{{ form.username.errors.0 }}</div>{% endif %}</div>
+        <div class="col-md-6"><label class="form-label">Email *</label>{{ form.email }}{% if form.email.errors %}<div class="text-danger small">{{ form.email.errors.0 }}</div>{% endif %}</div>
+        <div class="col-md-6"><label class="form-label">Temporary Password *</label>{{ form.password }}{% if form.password.errors %}<div class="text-danger small">{{ form.password.errors.0 }}</div>{% endif %}</div>
+        <div class="col-md-6"><label class="form-label">Institution</label>{{ form.institution }}</div>
+        <div class="col-md-6"><label class="form-label">Department</label>{{ form.department }}</div>
+        <div class="col-md-6"><label class="form-label">Student ID</label>{{ form.student_id }}</div>
+        <div class="col-md-6"><label class="form-label">Intake / Batch</label>{{ form.intake }}</div>
+        <div class="col-md-6"><label class="form-label">Membership Status</label>{{ form.membership_status }}</div>
+        <div class="col-md-6"><label class="form-label">Identity Verification Status</label>{{ form.identity_verification_status }}</div>
+        <div class="col-12">
+          <div class="form-check">
+            {{ form.is_email_verified }}
+            <label class="form-check-label ms-1">Mark Email as Verified</label>
+          </div>
+        </div>
+      </div>
+      <div class="mt-4 d-flex gap-2">
+        <button type="submit" class="btn btn-vd-primary">Register Voter</button>
+        <a href="{% url 'voters:voter_list' %}" class="btn btn-vd-outline">{{ tr.cancel }}</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,109 @@
+{% extends 'layouts/admin_base.html' %}
+{% block title %}{{ tr.settings }}{% endblock %}
+
+{% block content %}
+<div class="vd-page-header">
+  <div>
+    <h1 class="vd-page-title">System Settings, Users &amp; Backups</h1>
+    <p class="vd-page-subtitle">Super Admin control center for platform configuration, role accounts, and SQLite database backups.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'accounts:user_management_list' %}" class="btn btn-vd-outline btn-sm">
+      <i class="bi bi-people me-1"></i>{{ tr.users_and_roles }}
+    </a>
+    <form method="post" action="{% url 'audit:create_backup' %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-vd-primary btn-sm">
+        <i class="bi bi-database-down me-1"></i>{{ tr.create_backup }}
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- System Statistics -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="vd-stat-card"><div><div class="vd-stat-label">Total Accounts</div><div class="vd-stat-value">{{ sys_stats.total_users }}</div></div><div class="vd-stat-icon"><i class="bi bi-person-lines-fill"></i></div></div>
+  </div>
+  <div class="col-md-3">
+    <div class="vd-stat-card"><div><div class="vd-stat-label">Staff Accounts</div><div class="vd-stat-value">{{ sys_stats.admins|add:sys_stats.managers|add:sys_stats.judges }}</div></div><div class="vd-stat-icon"><i class="bi bi-shield-lock"></i></div></div>
+  </div>
+  <div class="col-md-3">
+    <div class="vd-stat-card"><div><div class="vd-stat-label">Database Engine</div><div class="vd-stat-value" style="font-size:18px;">{{ sys_stats.db_engine|upper }}</div></div><div class="vd-stat-icon"><i class="bi bi-database"></i></div></div>
+  </div>
+  <div class="col-md-3">
+    <div class="vd-stat-card"><div><div class="vd-stat-label">LAN Bind</div><div class="vd-stat-value" style="font-size:16px;">{{ sys_stats.host_port }}</div></div><div class="vd-stat-icon"><i class="bi bi-hdd-network"></i></div></div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="vd-card">
+      <div class="vd-card-header"><h2 class="vd-card-title">Platform Configuration</h2></div>
+      <div class="vd-card-body">
+        <form method="post">
+          {% csrf_token %}<input type="hidden" name="action" value="save_settings">
+          {% for s in settings_list %}
+          <div class="mb-3">
+            <label class="form-label"><code>{{ s.key }}</code></label>
+            <input type="text" name="setting_{{ s.key }}" value="{{ s.value }}" class="form-control form-control-sm">
+            {% if s.description %}<div class="form-text">{{ s.description }}</div>{% endif %}
+          </div>
+          {% endfor %}
+          <button type="submit" class="btn btn-vd-primary btn-sm">Save Settings</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="vd-card mb-3">
+      <div class="vd-card-header">
+        <h2 class="vd-card-title">{{ tr.backups }}</h2>
+        <span class="small text-muted-vd">Directory: <code>{{ sys_stats.backup_dir }}</code></span>
+      </div>
+      <div class="table-responsive">
+        <table class="vd-table">
+          <thead>
+            <tr><th>Backup File</th><th>Type</th><th>Size</th><th>Integrity</th><th>Date</th></tr>
+          </thead>
+          <tbody>
+            {% for b in backups %}
+            <tr>
+              <td>
+                <div class="fw-semibold small">{{ b.filename }}</div>
+                <div class="text-muted-vd" style="font-size:11px;">SHA-256: <code>{{ b.sha256_checksum|slice:":16" }}…</code></div>
+              </td>
+              <td><span class="vd-badge badge-status-upcoming">{{ b.backup_type }}</span></td>
+              <td class="small">{{ b.file_size_bytes|filesizeformat }}</td>
+              <td>
+                {% if b.is_valid %}
+                <span class="vd-badge badge-status-active">Valid</span>
+                {% else %}
+                <span class="vd-badge badge-status-cancelled">Invalid</span>
+                {% endif %}
+              </td>
+              <td class="small text-muted-vd">{{ b.created_at|date:"Y-m-d H:i" }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="vd-empty-state py-4"><i class="bi bi-database"></i>No backups created yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="vd-card">
+      <div class="vd-card-header"><h2 class="vd-card-title">Restore Instructions</h2></div>
+      <div class="vd-card-body small text-muted-vd">
+        <ol class="mb-0 ps-3">
+          <li>Stop the VoteDin Waitress server so no active connections write to SQLite.</li>
+          <li>Copy the current <code>db.sqlite3</code> to a safe archive location.</li>
+          <li>Copy the desired validated backup from <code>backups\votedin_backup_*.sqlite3</code> over <code>db.sqlite3</code>.</li>
+          <li>Verify with <code>python manage.py check</code> and restart the server.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

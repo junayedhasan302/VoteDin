@@ -1,0 +1,256 @@
+{% extends 'layouts/admin_base.html' %}
+{% load votedin_tags %}
+{% block title %}{{ election.title }}{% endblock %}
+
+{% block content %}
+<div class="vd-page-header">
+  <div>
+    <div class="d-flex align-items-center gap-2 mb-1">
+      <h1 class="vd-page-title">{{ election.title }}</h1>
+      <span class="vd-badge {{ election.effective_status|status_badge }}">{{ election.effective_status_display }}</span>
+    </div>
+    <p class="vd-page-subtitle">{{ election.get_election_type_display }} &middot; {{ election.get_voting_method_display }} &middot; {{ election.start_time|date:"M d, Y H:i" }} &ndash; {{ election.end_time|date:"M d, Y H:i" }}</p>
+  </div>
+
+  <div class="d-flex flex-wrap gap-2">
+    {% if can_manage %}
+    <a href="{% url 'elections:election_edit' election.pk %}" class="btn btn-vd-outline btn-sm"><i class="bi bi-pencil me-1"></i>Edit</a>
+    <a href="{% url 'eligibility:eligibility_edit' election.pk %}" class="btn btn-vd-outline btn-sm"><i class="bi bi-sliders2 me-1"></i>Eligibility Rules</a>
+    <a href="{% url 'candidates:candidate_create' %}?election={{ election.pk }}" class="btn btn-vd-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>{{ tr.add_candidate }}</a>
+    {% endif %}
+    <a href="{% url 'results:election_results_detail' election.slug %}" class="btn btn-vd-outline btn-sm"><i class="bi bi-bar-chart me-1"></i>{{ tr.view_results }}</a>
+  </div>
+</div>
+
+<!-- Metrics Row -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="vd-stat-card">
+      <div>
+        <div class="vd-stat-label">{{ tr.eligible_voters }}</div>
+        <div class="vd-stat-value">{{ eligible_count }}</div>
+      </div>
+      <div class="vd-stat-icon"><i class="bi bi-person-check"></i></div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="vd-stat-card">
+      <div>
+        <div class="vd-stat-label">Ballots Cast</div>
+        <div class="vd-stat-value">{{ ballot_count }}</div>
+      </div>
+      <div class="vd-stat-icon"><i class="bi bi-box-seam"></i></div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="vd-stat-card">
+      <div>
+        <div class="vd-stat-label">{{ tr.participation_rate }}</div>
+        <div class="vd-stat-value">{{ turnout }}%</div>
+      </div>
+      <div class="vd-stat-icon"><i class="bi bi-graph-up"></i></div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="vd-stat-card">
+      <div>
+        <div class="vd-stat-label">{{ tr.candidates }}</div>
+        <div class="vd-stat-value">{{ candidates|length }}</div>
+      </div>
+      <div class="vd-stat-icon"><i class="bi bi-people"></i></div>
+    </div>
+  </div>
+</div>
+
+<!-- Lifecycle Action Bar -->
+{% if can_manage %}
+<div class="vd-card mb-4">
+  <div class="vd-card-body py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+    <div class="small text-muted-vd">
+      <strong>Lifecycle Controls:</strong> Current stored status is <code>{{ election.status }}</code> &middot; Results Published: <strong>{% if election.results_published %}Yes{% else %}No{% endif %}</strong>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      {% if election.status == 'DRAFT' %}
+      <form method="post" action="{% url 'elections:election_status_action' election.pk %}">
+        {% csrf_token %}<input type="hidden" name="action" value="publish">
+        <button class="btn btn-success btn-sm">Publish Election</button>
+      </form>
+      {% endif %}
+      {% if election.status == 'ACTIVE' or election.status == 'PUBLISHED' or election.status == 'UPCOMING' %}
+      <form method="post" action="{% url 'elections:election_status_action' election.pk %}">
+        {% csrf_token %}<input type="hidden" name="action" value="pause">
+        <button class="btn btn-warning btn-sm">Pause Voting</button>
+      </form>
+      <form method="post" action="{% url 'elections:election_status_action' election.pk %}">
+        {% csrf_token %}<input type="hidden" name="action" value="complete">
+        <button class="btn btn-vd-outline btn-sm">Mark Completed</button>
+      </form>
+      {% endif %}
+      {% if election.status == 'PAUSED' %}
+      <form method="post" action="{% url 'elections:election_status_action' election.pk %}">
+        {% csrf_token %}<input type="hidden" name="action" value="resume">
+        <button class="btn btn-success btn-sm">Resume Voting</button>
+      </form>
+      {% endif %}
+      {% if election.status == 'COMPLETED' and request.user.is_admin_role %}
+      <button type="button" class="btn btn-warning btn-sm" data-bs-toggle="modal" data-bs-target="#reopenModal">
+        Authorized Reopen
+      </button>
+      {% endif %}
+      {% if request.user.is_admin_role %}
+        {% if not election.results_published %}
+        <form method="post" action="{% url 'elections:election_status_action' election.pk %}">
+          {% csrf_token %}<input type="hidden" name="action" value="publish_results">
+          <button class="btn btn-vd-primary btn-sm">Publish Results</button>
+        </form>
+        {% else %}
+        <form method="post" action="{% url 'elections:election_status_action' election.pk %}">
+          {% csrf_token %}<input type="hidden" name="action" value="unpublish_results">
+          <button class="btn btn-vd-outline btn-sm">Hide Published Results</button>
+        </form>
+        {% endif %}
+        {% if not election.has_ballots %}
+        <form method="post" action="{% url 'elections:election_delete' election.pk %}" onsubmit="return confirm('Delete this election permanently?');">
+          {% csrf_token %}
+          <button class="btn btn-vd-danger btn-sm">Delete</button>
+        </form>
+        {% endif %}
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="row g-4">
+  <!-- Candidates List -->
+  <div class="col-lg-8">
+    <div class="vd-card">
+      <div class="vd-card-header">
+        <h2 class="vd-card-title">Candidates</h2>
+        {% if can_manage %}
+        <a href="{% url 'candidates:candidate_create' %}?election={{ election.pk }}" class="btn btn-vd-primary btn-sm py-1">+ Add Candidate</a>
+        {% endif %}
+      </div>
+      <div class="table-responsive">
+        <table class="vd-table">
+          <thead>
+            <tr>
+              <th>Candidate</th>
+              <th>Symbol</th>
+              <th>Affiliation</th>
+              <th>Status</th>
+              {% if can_manage %}<th class="text-end">{{ tr.actions }}</th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for cand in candidates %}
+            <tr>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  {% if cand.photo %}
+                  <img src="{{ cand.photo.url }}" alt="{{ cand.full_name }}" class="vd-avatar">
+                  {% else %}
+                  <div class="vd-avatar">{{ cand.full_name|slice:":1"|upper }}</div>
+                  {% endif %}
+                  <div>
+                    <div class="fw-semibold">{{ cand.full_name }}</div>
+                    <div class="text-muted-vd small">{{ cand.description|truncatechars:65 }}</div>
+                  </div>
+                </div>
+              </td>
+              <td><span class="vd-badge badge-status-upcoming">{{ cand.symbol }}</span></td>
+              <td class="text-muted-vd">{{ cand.affiliation|default:"-" }}</td>
+              <td><span class="vd-badge {{ cand.approval_status|status_badge }}">{{ cand.get_approval_status_display }}</span></td>
+              {% if can_manage %}
+              <td class="text-end text-nowrap">
+                <a href="{% url 'candidates:candidate_edit' cand.pk %}" class="btn btn-vd-outline btn-sm py-1 px-2">Edit</a>
+                {% if not election.has_started and not election.has_ballots %}
+                <form method="post" action="{% url 'candidates:candidate_delete' cand.pk %}" class="d-inline" onsubmit="return confirm('Delete candidate {{ cand.full_name }}?');">
+                  {% csrf_token %}
+                  <button class="btn btn-vd-danger btn-sm py-1 px-2">Delete</button>
+                </form>
+                {% endif %}
+              </td>
+              {% endif %}
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="5" class="vd-empty-state">
+                <i class="bi bi-person-x"></i>
+                No candidates added to this election yet.
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Election Metadata, Eligibility & Assignments -->
+  <div class="col-lg-4 d-flex flex-column gap-3">
+    <div class="vd-card">
+      <div class="vd-card-header"><h2 class="vd-card-title">Eligibility Summary</h2></div>
+      <div class="vd-card-body small">
+        <p class="mb-2"><strong>Logic Mode:</strong> {{ rule.get_logic_operator_display }}</p>
+        <p class="mb-2"><strong>Verified Identity Required:</strong> {% if rule.require_verified_identity %}Yes{% else %}No{% endif %}</p>
+        <p class="mb-2"><strong>Manual Voter List:</strong> {% if rule.use_manual_voter_list %}Enabled ({{ election.manual_eligible_voters.count }} voters){% else %}No{% endif %}</p>
+        {% if rule.allowed_departments.exists %}
+        <p class="mb-2"><strong>Departments:</strong> {% for d in rule.allowed_departments.all %}{{ d.code }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+        {% endif %}
+        {% if rule.allowed_intakes %}
+        <p class="mb-2"><strong>Intakes:</strong> {{ rule.allowed_intakes }}</p>
+        {% endif %}
+        {% if can_manage %}
+        <a href="{% url 'eligibility:eligibility_edit' election.pk %}" class="btn btn-vd-outline btn-sm w-100 mt-2">Configure Eligibility Rules</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="vd-card">
+      <div class="vd-card-header"><h2 class="vd-card-title">Assigned Staff</h2></div>
+      <div class="vd-card-body small">
+        <div class="mb-3">
+          <div class="fw-semibold mb-1">Managers</div>
+          {% for m in managers %}
+          <div class="text-muted-vd"><i class="bi bi-person-gear me-1"></i>{{ m.user.display_name }} ({{ m.user.username }})</div>
+          {% empty %}
+          <div class="text-muted-vd">No manager assigned.</div>
+          {% endfor %}
+        </div>
+        <div>
+          <div class="fw-semibold mb-1">Judges / Observers</div>
+          {% for j in judges %}
+          <div class="text-muted-vd"><i class="bi bi-shield-check me-1"></i>{{ j.user.display_name }} ({{ j.user.username }})</div>
+          {% empty %}
+          <div class="text-muted-vd">No judge assigned.</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Authorized Reopen Modal -->
+<div class="modal fade" id="reopenModal" tabindex="-1">
+  <div class="modal-dialog">
+    <form method="post" action="{% url 'elections:election_status_action' election.pk %}" class="modal-content">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="reopen">
+      <div class="modal-header">
+        <h5 class="modal-title">Authorized Election Reopen</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p class="small text-muted-vd">Reopening a completed election is a privileged administrative action and is permanently recorded in the Audit Log.</p>
+        <label class="form-label">Justification Reason (min 10 characters) *</label>
+        <textarea name="reopen_reason" class="form-control" rows="3" required minlength="10" placeholder="Provide official administrative reason for reopening..."></textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-vd-outline btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-warning btn-sm">Confirm Reopen</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

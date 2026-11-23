@@ -1,0 +1,101 @@
+{% extends 'layouts/base.html' %}
+{% load votedin_tags %}
+
+{% block body %}
+<div class="d-flex flex-column min-vh-100">
+  <header class="vd-voter-header no-print">
+    <div class="container-xl py-2 d-flex flex-wrap align-items-center justify-content-between gap-3">
+      <div class="d-flex align-items-center gap-3">
+        <a href="{% url 'voting:voter_dashboard' %}" class="d-flex align-items-center gap-2 text-decoration-none">
+          <div class="vd-brand-mark" style="width:32px;height:32px;font-size:15px;"><i class="bi bi-check2-square"></i></div>
+          <div>
+            <div class="vd-brand-title" style="font-size:15px;">{{ tr.app_name }}</div>
+            <div class="vd-brand-sub" style="font-size:10px;">Voter Portal</div>
+          </div>
+        </a>
+
+        <nav class="d-none d-lg-flex align-items-center gap-1 ms-3">
+          <a href="{% url 'voting:voter_dashboard' %}" class="vd-voter-nav-link {% if active_nav == 'dashboard' %}active{% endif %}">
+            <i class="bi bi-house"></i>{{ tr.dashboard }}
+          </a>
+          <a href="{% url 'voting:voter_available_elections' %}" class="vd-voter-nav-link {% if active_nav == 'available' %}active{% endif %}">
+            <i class="bi bi-ballot"></i>{{ tr.available_elections }}
+          </a>
+          <a href="{% url 'voting:voter_upcoming_elections' %}" class="vd-voter-nav-link {% if active_nav == 'upcoming' %}active{% endif %}">
+            <i class="bi bi-calendar-event"></i>{{ tr.upcoming_elections }}
+          </a>
+          <a href="{% url 'voting:voter_participation' %}" class="vd-voter-nav-link {% if active_nav == 'participation' %}active{% endif %}">
+            <i class="bi bi-receipt"></i>{{ tr.my_participation }}
+          </a>
+          <a href="{% url 'results:voter_results_list' %}" class="vd-voter-nav-link {% if active_nav == 'results' %}active{% endif %}">
+            <i class="bi bi-bar-chart"></i>{{ tr.results }}
+          </a>
+          <a href="{% url 'voting:voter_profile' %}" class="vd-voter-nav-link {% if active_nav == 'profile' %}active{% endif %}">
+            <i class="bi bi-person"></i>{{ tr.profile }}
+          </a>
+        </nav>
+      </div>
+
+      <div class="d-flex align-items-center gap-2">
+        <form method="post" action="{% url 'core:set_language' %}" class="d-inline">
+          {% csrf_token %}
+          <input type="hidden" name="lang" value="{% if ui_lang == 'en' %}bn{% else %}en{% endif %}">
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button type="submit" class="btn btn-sm btn-outline-light" style="font-size:12px;">
+            {% if ui_lang == 'en' %}বাংলা{% else %}EN{% endif %}
+          </button>
+        </form>
+
+        <form method="post" action="{% url 'core:set_theme' %}" class="d-inline">
+          {% csrf_token %}
+          <input type="hidden" name="theme" value="{% if ui_theme == 'dark' %}light{% else %}dark{% endif %}">
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button type="submit" class="btn btn-sm btn-outline-light" style="font-size:12px;">
+            {% if ui_theme == 'dark' %}<i class="bi bi-sun"></i>{% else %}<i class="bi bi-moon-stars"></i>{% endif %}
+          </button>
+        </form>
+
+        <a href="{% url 'notifications:list' %}" class="btn btn-sm btn-outline-light position-relative">
+          <i class="bi bi-bell"></i>
+          {% if unread_notifications_count %}
+          <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-primary" style="font-size:10px;">
+            {{ unread_notifications_count }}
+          </span>
+          {% endif %}
+        </a>
+
+        <div class="dropdown">
+          <button class="btn btn-sm btn-outline-light dropdown-toggle" data-bs-toggle="dropdown" type="button">
+            {{ request.user.display_name }}
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li class="d-lg-none"><a class="dropdown-item" href="{% url 'voting:voter_dashboard' %}">{{ tr.dashboard }}</a></li>
+            <li class="d-lg-none"><a class="dropdown-item" href="{% url 'voting:voter_available_elections' %}">{{ tr.available_elections }}</a></li>
+            <li class="d-lg-none"><a class="dropdown-item" href="{% url 'voting:voter_upcoming_elections' %}">{{ tr.upcoming_elections }}</a></li>
+            <li class="d-lg-none"><a class="dropdown-item" href="{% url 'voting:voter_participation' %}">{{ tr.my_participation }}</a></li>
+            <li class="d-lg-none"><a class="dropdown-item" href="{% url 'results:voter_results_list' %}">{{ tr.results }}</a></li>
+            <li><a class="dropdown-item" href="{% url 'voting:voter_profile' %}"><i class="bi bi-person me-2"></i>{{ tr.profile }}</a></li>
+            <li><a class="dropdown-item" href="{% url 'accounts:password_change' %}"><i class="bi bi-key me-2"></i>Change Password</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <form method="post" action="{% url 'accounts:logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="dropdown-item text-danger"><i class="bi bi-box-arrow-right me-2"></i>{{ tr.logout }}</button>
+              </form>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container-xl py-4 flex-grow-1">
+    {% include 'partials/messages.html' %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="border-top py-3 text-center text-muted-vd no-print" style="border-color: var(--vd-border) !important; font-size: 12px;">
+    VoteDin — Online Custom Voting System &middot; Secret Ballot Protected Academic Platform
+  </footer>
+</div>
+{% endblock %}

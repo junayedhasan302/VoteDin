@@ -1,0 +1,61 @@
+{% extends 'layouts/admin_base.html' %}
+{% load votedin_tags %}
+{% block title %}{{ tr.eligibility }}{% endblock %}
+
+{% block content %}
+<div class="vd-page-header">
+  <div>
+    <h1 class="vd-page-title">Dynamic Eligibility Engine</h1>
+    <p class="vd-page-subtitle">Configure election-specific eligibility rules with AND/OR logic and manual voter whitelists.</p>
+  </div>
+</div>
+
+<div class="vd-card">
+  <div class="table-responsive">
+    <table class="vd-table">
+      <thead>
+        <tr>
+          <th>Election</th>
+          <th>Logic</th>
+          <th>Verification Gate</th>
+          <th>Active Restrictions</th>
+          <th class="text-end">Eligible Voters</th>
+          <th class="text-end">{{ tr.actions }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td>
+            <div class="fw-semibold">{{ row.election.title }}</div>
+            <span class="vd-badge {{ row.election.effective_status|status_badge }}">{{ row.election.effective_status_display }}</span>
+          </td>
+          <td><span class="vd-badge badge-status-upcoming">{{ row.rule.logic_operator }}</span></td>
+          <td class="small">
+            {% if row.rule.require_verified_identity %}Identity Verified{% else %}Open{% endif %}
+          </td>
+          <td class="small text-muted-vd">
+            {% if row.rule.use_manual_voter_list %}<span class="badge bg-info text-dark me-1">Manual List ({{ row.manual_count }})</span>{% endif %}
+            {% if row.rule.allowed_institutions.exists %}<span class="badge bg-secondary me-1">Institutions</span>{% endif %}
+            {% if row.rule.allowed_departments.exists %}<span class="badge bg-secondary me-1">Departments</span>{% endif %}
+            {% if row.rule.allowed_intakes %}<span class="badge bg-secondary me-1">Intake: {{ row.rule.allowed_intakes }}</span>{% endif %}
+            {% if row.rule.allowed_email_domains %}<span class="badge bg-secondary me-1">Domain: {{ row.rule.allowed_email_domains }}</span>{% endif %}
+            {% if row.rule.custom_conditions.exists %}<span class="badge bg-primary me-1">+{{ row.rule.custom_conditions.count }} Custom</span>{% endif %}
+          </td>
+          <td class="text-end fw-bold">{{ row.eligible_count }}</td>
+          <td class="text-end">
+            {% if row.can_manage %}
+            <a href="{% url 'eligibility:eligibility_edit' row.election.pk %}" class="btn btn-vd-primary btn-sm py-1 px-2">Configure</a>
+            {% else %}
+            <span class="text-muted-vd small">Read-only</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="vd-empty-state"><i class="bi bi-sliders2"></i>{{ tr.no_records }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

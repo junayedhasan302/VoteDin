@@ -1,0 +1,199 @@
+{% extends base_template %}
+{% load votedin_tags %}
+{% block title %}Results — {{ election.title }}{% endblock %}
+
+{% block content %}
+<div class="vd-page-header">
+  <div>
+    <div class="d-flex align-items-center gap-2 mb-1">
+      <h1 class="vd-page-title">{{ election.title }}</h1>
+      <span class="vd-badge {{ election.effective_status|status_badge }}">{{ election.effective_status_display }}</span>
+    </div>
+    <p class="vd-page-subtitle">{{ result_data.voting_method_display }} &middot; {{ result_data.counting_method_note }}</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2 no-print">
+    {% if can_export %}
+    <a href="{% url 'results:export_csv' election.slug %}" class="btn btn-vd-outline btn-sm"><i class="bi bi-filetype-csv me-1"></i>{{ tr.export_csv }}</a>
+    <a href="{% url 'results:export_pdf' election.slug %}" class="btn btn-vd-outline btn-sm"><i class="bi bi-file-earmark-pdf me-1"></i>{{ tr.export_pdf }}</a>
+    {% endif %}
+    <a href="{% url 'results:printable_report' election.slug %}" target="_blank" class="btn btn-vd-primary btn-sm"><i class="bi bi-printer me-1"></i>{{ tr.print_report }}</a>
+  </div>
+</div>
+
+<!-- Turnout & Outcome KPIs -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="vd-stat-card"><div><div class="vd-stat-label">{{ tr.eligible_voters }}</div><div class="vd-stat-value">{{ result_data.eligible_voters }}</div></div><div class="vd-stat-icon"><i class="bi bi-people"></i></div></div>
+  </div>
+  <div class="col-md-3">
+    <div class="vd-stat-card"><div><div class="vd-stat-label">Ballots Cast</div><div class="vd-stat-value">{{ result_data.total_ballots }}</div></div><div class="vd-stat-icon"><i class="bi bi-box-seam"></i></div></div>
+  </div>
+  <div class="col-md-3">
+    <div class="vd-stat-card"><div><div class="vd-stat-label">{{ tr.participation_rate }}</div><div class="vd-stat-value">{{ result_data.turnout_rate }}%</div></div><div class="vd-stat-icon"><i class="bi bi-pie-chart"></i></div></div>
+  </div>
+  <div class="col-md-3">
+    <div class="vd-stat-card">
+      <div>
+        <div class="vd-stat-label">{% if result_data.is_tie %}{{ tr.tie }}{% else %}{{ tr.winner }}{% endif %}</div>
+        <div class="fw-bold mt-1" style="font-size:15px;">
+          {% if result_data.winners %}
+            {% for w in result_data.winners %}{{ w.full_name }}{% if not forloop.last %}, {% endif %}{% endfor %}
+          {% else %}
+            Pending
+          {% endif %}
+        </div>
+      </div>
+      <div class="vd-stat-icon"><i class="bi bi-trophy"></i></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <div class="vd-card h-100">
+      <div class="vd-card-header"><h2 class="vd-card-title">Candidate Vote Distribution</h2></div>
+      <div class="vd-card-body">
+        <div style="height:280px;"><canvas id="resultsBarChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="vd-card h-100">
+      <div class="vd-card-header"><h2 class="vd-card-title">Vote Share Breakdown</h2></div>
+      <div class="vd-card-body">
+        <div style="height:280px;"><canvas id="resultsDoughnutChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Detailed Candidate Tally Table -->
+<div class="vd-card mb-4">
+  <div class="vd-card-header"><h2 class="vd-card-title">Candidate-Wise Results</h2></div>
+  <div class="table-responsive">
+    <table class="vd-table">
+      <thead>
+        <tr>
+          <th style="width:50px;">#</th>
+          <th>Candidate</th>
+          <th>Symbol</th>
+          <th>Affiliation</th>
+          <th style="width:220px;">Share</th>
+          <th class="text-end">Votes</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in result_data.candidate_results %}
+        <tr>
+          <td class="fw-bold">{{ forloop.counter }}</td>
+          <td>
+            <div class="fw-semibold">{{ row.full_name }}</div>
+          </td>
+          <td><span class="vd-badge badge-status-upcoming">{{ row.symbol }}</span></td>
+          <td class="text-muted-vd small">{{ row.affiliation|default:"-" }}</td>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <div class="vd-progress flex-grow-1"><div class="vd-progress-bar" style="width:{{ row.percentage }}%;"></div></div>
+              <span class="small fw-semibold" style="width:48px;text-align:right;">{{ row.percentage }}%</span>
+            </div>
+          </td>
+          <td class="text-end fw-bold fs-6">{{ row.votes }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="vd-empty-state">No approved candidates.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if result_data.irv_rounds %}
+<div class="vd-card mb-4">
+  <div class="vd-card-header"><h2 class="vd-card-title">Instant-Runoff Voting (IRV) Round-by-Round Tally</h2></div>
+  <div class="vd-card-body">
+    {% for rnd in result_data.irv_rounds %}
+    <div class="mb-3 pb-3 border-bottom" style="border-color: var(--vd-border) !important;">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <strong>Round {{ rnd.round }}</strong>
+        <span class="small text-muted-vd">Active Ballots: {{ rnd.active_ballots }} &middot; Exhausted: {{ rnd.exhausted_ballots }}</span>
+      </div>
+      <p class="small text-primary mb-2">{{ rnd.note }}</p>
+      <div class="row g-2">
+        {% for entry in rnd.entries %}
+        <div class="col-md-4">
+          <div class="p-2 rounded d-flex justify-content-between align-items-center" style="background-color: var(--vd-bg-subtle); border: 1px solid var(--vd-border);">
+            <span class="small fw-semibold">{{ entry.full_name }}</span>
+            <span class="small"><strong>{{ entry.votes }}</strong> ({{ entry.percentage }}%)</span>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<div class="vd-privacy-banner">
+  <i class="bi bi-shield-check text-primary"></i>
+  <span>Aggregated anonymous tallies only. No voter identities are linked to or exposed in any election result or export.</span>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+  const labels = {{ chart_labels_json|safe }};
+  const votes = {{ chart_votes_json|safe }};
+  const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
+  const tickColor = isDark ? '#94A3B8' : '#475569';
+  const gridColor = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(15,23,42,0.08)';
+  const palette = ['#3B82F6', '#164B9B', '#10B981', '#F59E0B', '#6366F1', '#06B6D4', '#EC4899'];
+
+  const barCtx = document.getElementById('resultsBarChart');
+  if (barCtx) {
+    new Chart(barCtx, {
+      type: 'bar',
+      data: {
+        labels: labels,
+        datasets: [{
+          label: 'Votes',
+          data: votes,
+          backgroundColor: labels.map((_, i) => palette[i % palette.length]),
+          borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { color: tickColor }, grid: { color: gridColor } },
+          y: { beginAtZero: true, ticks: { precision: 0, color: tickColor }, grid: { color: gridColor } }
+        }
+      }
+    });
+  }
+
+  const doughCtx = document.getElementById('resultsDoughnutChart');
+  if (doughCtx) {
+    new Chart(doughCtx, {
+      type: 'doughnut',
+      data: {
+        labels: labels,
+        datasets: [{
+          data: votes.some(v => v > 0) ? votes : [1],
+          backgroundColor: votes.some(v => v > 0) ? labels.map((_, i) => palette[i % palette.length]) : ['#334155'],
+          borderWidth: 0
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { color: tickColor } } }
+      }
+    });
+  }
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends 'layouts/admin_base.html' %}
+{% load votedin_tags %}
+{% block title %}{{ tr.audit_logs }}{% endblock %}
+
+{% block content %}
+<div class="vd-page-header">
+  <div>
+    <h1 class="vd-page-title">{{ tr.audit_logs }}</h1>
+    <p class="vd-page-subtitle">Immutable record of administrative, authentication, verification, and backup events. Individual secret ballot choices are never logged.</p>
+  </div>
+</div>
+
+<div class="vd-card mb-3">
+  <div class="vd-card-body py-3">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-5">
+        <label class="form-label">Search Logs</label>
+        <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Actor, summary, action...">
+      </div>
+      <div class="col-md-5">
+        <label class="form-label">Action Type</label>
+        <select name="action" class="form-select form-select-sm">
+          <option value="">All Actions</option>
+          {% for act in actions %}
+          <option value="{{ act }}" {% if action_filter == act %}selected{% endif %}>{{ act }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2"><button type="submit" class="btn btn-vd-primary btn-sm w-100">Filter</button></div>
+    </form>
+  </div>
+</div>
+
+<div class="vd-card">
+  <div class="table-responsive">
+    <table class="vd-table">
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>Actor</th>
+          <th>Action</th>
+          <th>Summary</th>
+          <th>IP</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in page_obj %}
+        <tr>
+          <td class="small text-muted-vd text-nowrap">{{ log.created_at|date:"Y-m-d H:i:s" }}</td>
+          <td class="text-nowrap">
+            <span class="fw-semibold">{{ log.actor_username }}</span>
+            <span class="vd-badge {{ log.actor_role|role_badge }} ms-1" style="font-size:10px;">{{ log.actor_role }}</span>
+          </td>
+          <td><code class="small">{{ log.action }}</code></td>
+          <td class="small">{{ log.summary }}</td>
+          <td class="small text-muted-vd">{{ log.ip_address|default:"-" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="vd-empty-state"><i class="bi bi-journal-text"></i>No audit entries yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include 'partials/pagination.html' %}
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends 'layouts/voter_base.html' %}
+{% load votedin_tags %}
+{% block title %}{{ tr.results }}{% endblock %}
+
+{% block content %}
+<div class="vd-page-header">
+  <div>
+    <h1 class="vd-page-title">Published Election Results</h1>
+    <p class="vd-page-subtitle">Official aggregated results for completed and live-visible elections.</p>
+  </div>
+</div>
+
+<div class="row g-3">
+  {% for s in summaries %}
+  <div class="col-md-6">
+    <div class="vd-card h-100">
+      <div class="vd-card-body">
+        <div class="d-flex justify-content-between mb-2">
+          <span class="vd-badge {{ s.election.effective_status|status_badge }}">{{ s.election.effective_status_display }}</span>
+          <span class="small text-muted-vd">{{ s.total_ballots }} Ballots &middot; {{ s.turnout_rate }}% Turnout</span>
+        </div>
+        <h2 class="h6 fw-bold">{{ s.election.title }}</h2>
+        <div class="small mb-3">
+          {% if s.winners %}
+            <strong>{% if s.is_tie %}{{ tr.tie }}{% else %}{{ tr.winner }}{% endif %}:</strong>
+            {% for w in s.winners %}{{ w.full_name }} ({{ w.votes }} votes){% if not forloop.last %}, {% endif %}{% endfor %}
+          {% else %}
+            <span class="text-muted-vd">No ballots cast.</span>
+          {% endif %}
+        </div>
+        <a href="{% url 'results:election_results_detail' s.election.slug %}" class="btn btn-vd-primary btn-sm">View Full Results &amp; Charts</a>
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12">
+    <div class="vd-card vd-empty-state">
+      <i class="bi bi-bar-chart"></i>
+      No election results are published yet.
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

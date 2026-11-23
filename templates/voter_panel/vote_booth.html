@@ -1,0 +1,133 @@
+{% extends 'layouts/voter_base.html' %}
+{% block title %}Cast Ballot — {{ election.title }}{% endblock %}
+
+{% block content %}
+<div class="vd-page-header">
+  <div>
+    <h1 class="vd-page-title">Secure Voting Booth</h1>
+    <p class="vd-page-subtitle">{{ election.title }} &middot; {{ election.get_voting_method_display }}</p>
+  </div>
+  <a href="{% url 'voting:voter_election_detail' election.slug %}" class="btn btn-vd-outline btn-sm">Back to Election</a>
+</div>
+
+<div class="vd-privacy-banner mb-4">
+  <i class="bi bi-shield-lock-fill text-primary fs-5"></i>
+  <span>{{ tr.secret_ballot_notice }}</span>
+</div>
+
+{% if not can_vote_now %}
+<div class="vd-card">
+  <div class="vd-card-body">
+    <div class="alert alert-danger mb-0">
+      <strong>Voting Not Permitted:</strong>
+      {% if not eligibility.is_eligible %}
+        {{ eligibility.summary }}
+      {% else %}
+        This election is not currently accepting ballots (status: {{ election.effective_status_display }}).
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% else %}
+<form method="post" id="vdBallotForm" data-voting-method="{{ election.voting_method }}" data-max-choices="{{ election.max_choices }}">
+  {% csrf_token %}
+
+  <div class="vd-card mb-4">
+    <div class="vd-card-header">
+      <h2 class="vd-card-title">
+        {% if election.voting_method == 'SINGLE_CHOICE' %}
+          Select 1 Candidate
+        {% elif election.voting_method == 'MULTIPLE_CHOICE' %}
+          Select up to {{ election.max_choices }} Candidate(s)
+        {% else %}
+          Rank Candidates in Order of Preference (1 = Most Preferred)
+        {% endif %}
+      </h2>
+      <span class="small text-muted-vd">Final &amp; Irreversible Once Submitted</span>
+    </div>
+
+    <div class="vd-card-body">
+      <div class="row g-3">
+        {% for cand in candidates %}
+        <div class="col-md-6">
+          <label class="vd-ballot-option d-flex align-items-start gap-3 w-100">
+            {% if election.voting_method == 'SINGLE_CHOICE' %}
+              <input type="radio" name="candidate_id" value="{{ cand.id }}"
+                     class="form-check-input mt-1 vd-ballot-input"
+                     data-candidate-name="{{ cand.full_name }}"
+                     data-candidate-symbol="{{ cand.symbol }}">
+            {% elif election.voting_method == 'MULTIPLE_CHOICE' %}
+              <input type="checkbox" name="candidate_ids" value="{{ cand.id }}"
+                     class="form-check-input mt-1 vd-ballot-input"
+                     data-candidate-name="{{ cand.full_name }}"
+                     data-candidate-symbol="{{ cand.symbol }}">
+            {% endif %}
+
+            {% if cand.photo %}
+            <img src="{{ cand.photo.url }}" class="vd-avatar" alt="{{ cand.full_name }}">
+            {% else %}
+            <div class="vd-avatar">{{ cand.full_name|slice:":1"|upper }}</div>
+            {% endif %}
+
+            <div class="flex-grow-1">
+              <div class="d-flex justify-content-between align-items-center gap-2">
+                <span class="fw-bold">{{ cand.full_name }}</span>
+                <span class="vd-badge badge-status-upcoming">{{ cand.symbol }}</span>
+              </div>
+              {% if cand.affiliation %}<div class="small text-primary">{{ cand.affiliation }}</div>{% endif %}
+              <div class="small text-muted-vd mt-1">{{ cand.description|truncatechars:100 }}</div>
+
+              {% if election.voting_method == 'RANKED_CHOICE' %}
+              <div class="mt-2">
+                <select name="rank_{{ cand.id }}" class="form-select form-select-sm vd-rank-select" style="max-width:170px;"
+                        data-candidate-name="{{ cand.full_name }}"
+                        data-candidate-symbol="{{ cand.symbol }}">
+                  <option value="">-- Not Ranked --</option>
+                  {% for r in rank_range %}
+                  <option value="{{ r }}">Rank #{{ r }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              {% endif %}
+            </div>
+          </label>
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="mt-4 d-flex justify-content-end gap-2">
+        <a href="{% url 'voting:voter_election_detail' election.slug %}" class="btn btn-vd-outline">{{ tr.cancel }}</a>
+        <button type="button" id="vdReviewVoteBtn" class="btn btn-vd-primary px-4">
+          <i class="bi bi-check2-circle me-1"></i>Review &amp; Confirm Ballot
+        </button>
+      </div>
+    </div>
+  </div>
+</form>
+
+<!-- Ballot Confirmation Modal -->
+<div class="modal fade" id="vdConfirmVoteModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-shield-check text-primary me-2"></i>{{ tr.confirm_vote_title }}</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p class="small text-muted-vd mb-2">Please review your selection carefully for <strong>{{ election.title }}</strong>:</p>
+        <ul id="vdVoteSummaryList" class="list-group mb-3"></ul>
+        <div class="alert alert-warning py-2 small mb-0">
+          <i class="bi bi-exclamation-triangle me-1"></i>{{ tr.confirm_vote_warning }}
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-vd-outline btn-sm" data-bs-dismiss="modal">Modify Selection</button>
+        <button type="button" id="vdFinalSubmitVoteBtn" class="btn btn-vd-primary btn-sm px-4">
+          <i class="bi bi-lock-fill me-1"></i>{{ tr.submit_ballot }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

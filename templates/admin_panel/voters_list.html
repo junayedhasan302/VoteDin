@@ -1,0 +1,119 @@
+{% extends 'layouts/admin_base.html' %}
+{% load votedin_tags %}
+{% block title %}{{ tr.voters }}{% endblock %}
+
+{% block content %}
+<div class="vd-page-header">
+  <div>
+    <h1 class="vd-page-title">{{ tr.voters }}</h1>
+    <p class="vd-page-subtitle">Manage voter accounts, review identity verifications, and organize institutions &amp; departments.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'voters:institutions_departments' %}" class="btn btn-vd-outline btn-sm">
+      <i class="bi bi-building me-1"></i>Institutions &amp; Departments
+    </a>
+    <a href="{% url 'voters:voter_create' %}" class="btn btn-vd-primary btn-sm">
+      <i class="bi bi-person-plus me-1"></i>{{ tr.add_voter }}
+    </a>
+  </div>
+</div>
+
+{% if pending_count %}
+<div class="vd-privacy-banner mb-3">
+  <i class="bi bi-hourglass-split text-warning"></i>
+  <span><strong>{{ pending_count }}</strong> voter(s) are currently waiting for identity verification review.</span>
+  <a href="?verification=PENDING" class="ms-auto btn btn-sm btn-vd-outline py-0 px-2">Filter Pending</a>
+</div>
+{% endif %}
+
+<div class="vd-card mb-3">
+  <div class="vd-card-body py-3">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label">Search</label>
+        <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Name, username, email, Student ID">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Department</label>
+        <select name="department" class="form-select form-select-sm">
+          <option value="">All Departments</option>
+          {% for d in departments %}
+          <option value="{{ d.pk }}" {% if dept_id == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.code }} ({{ d.institution.code }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Intake</label>
+        <input type="text" name="intake" value="{{ intake }}" class="form-control form-control-sm" placeholder="e.g. 52">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Verification</label>
+        <select name="verification" class="form-select form-select-sm">
+          <option value="">All</option>
+          {% for val, lbl in verif_choices %}
+          <option value="{{ val }}" {% if verif == val %}selected{% endif %}>{{ lbl }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-1">
+        <label class="form-label">Account</label>
+        <select name="active" class="form-select form-select-sm">
+          <option value="">All</option>
+          <option value="1" {% if active_filter == '1' %}selected{% endif %}>Active</option>
+          <option value="0" {% if active_filter == '0' %}selected{% endif %}>Inactive</option>
+        </select>
+      </div>
+      <div class="col-md-1">
+        <button type="submit" class="btn btn-vd-primary btn-sm w-100">Filter</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="vd-card">
+  <div class="table-responsive">
+    <table class="vd-table">
+      <thead>
+        <tr>
+          <th>Voter</th>
+          <th>Student ID</th>
+          <th>Institution / Dept</th>
+          <th>Intake</th>
+          <th>Membership</th>
+          <th>Verification</th>
+          <th>Account</th>
+          <th class="text-end">{{ tr.actions }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for vp in page_obj %}
+        <tr>
+          <td>
+            <div class="fw-semibold">{{ vp.user.display_name }}</div>
+            <div class="text-muted-vd small">{{ vp.user.username }} &middot; {{ vp.user.email }}</div>
+          </td>
+          <td><code>{{ vp.student_id|default:"-" }}</code></td>
+          <td class="small">{{ vp.institution.code|default:"-" }} / {{ vp.department.code|default:"-" }}</td>
+          <td>{{ vp.intake|default:"-" }}</td>
+          <td class="small">{{ vp.get_membership_status_display }}</td>
+          <td><span class="vd-badge {{ vp.identity_verification_status|status_badge }}">{{ vp.get_identity_verification_status_display }}</span></td>
+          <td>
+            {% if vp.user.is_active %}
+            <span class="vd-badge badge-status-active">Active</span>
+            {% else %}
+            <span class="vd-badge badge-status-cancelled">Inactive</span>
+            {% endif %}
+          </td>
+          <td class="text-end">
+            <a href="{% url 'voters:voter_detail' vp.pk %}" class="btn btn-vd-outline btn-sm py-1 px-2">Review / Edit</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="vd-empty-state"><i class="bi bi-people"></i>{{ tr.no_records }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include 'partials/pagination.html' %}
+{% endblock %}

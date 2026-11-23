@@ -1,0 +1,68 @@
+{% extends base_template %}
+{% load votedin_tags %}
+{% block title %}Search: {{ q }}{% endblock %}
+
+{% block content %}
+<div class="vd-page-header">
+  <div>
+    <h1 class="vd-page-title">Search Results{% if q %}: "{{ q }}"{% endif %}</h1>
+    <p class="vd-page-subtitle">Scoped strictly to records authorized for your role.</p>
+  </div>
+</div>
+
+{% if not q %}
+<div class="vd-card vd-empty-state"><i class="bi bi-search"></i>Enter a search term in the top search bar.</div>
+{% else %}
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="vd-card">
+      <div class="vd-card-header"><h2 class="vd-card-title">Elections ({{ elections_res|length }})</h2></div>
+      <div class="list-group list-group-flush">
+        {% for e in elections_res %}
+        <a href="{% if request.user.is_staff_portal %}{% url 'elections:election_detail' e.pk %}{% else %}{% url 'voting:voter_election_detail' e.slug %}{% endif %}" class="list-group-item list-group-item-action bg-transparent text-reset border-secondary-subtle">
+          <div class="fw-semibold">{{ e.title }}</div>
+          <div class="small text-muted-vd">{{ e.get_election_type_display }} &middot; {{ e.effective_status_display }}</div>
+        </a>
+        {% empty %}
+        <div class="p-3 small text-muted-vd">No matching elections.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="vd-card">
+      <div class="vd-card-header"><h2 class="vd-card-title">Candidates ({{ candidates_res|length }})</h2></div>
+      <div class="list-group list-group-flush">
+        {% for c in candidates_res %}
+        <div class="list-group-item bg-transparent text-reset border-secondary-subtle">
+          <div class="fw-semibold">{{ c.full_name }} <span class="vd-badge badge-status-upcoming ms-1">{{ c.symbol }}</span></div>
+          <div class="small text-muted-vd">{{ c.election.title }}</div>
+        </div>
+        {% empty %}
+        <div class="p-3 small text-muted-vd">No matching candidates.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  {% if request.user.is_admin_role %}
+  <div class="col-12">
+    <div class="vd-card">
+      <div class="vd-card-header"><h2 class="vd-card-title">Voters ({{ voters_res|length }})</h2></div>
+      <div class="list-group list-group-flush">
+        {% for vp in voters_res %}
+        <a href="{% url 'voters:voter_detail' vp.pk %}" class="list-group-item list-group-item-action bg-transparent text-reset border-secondary-subtle">
+          <div class="fw-semibold">{{ vp.user.display_name }} ({{ vp.student_id|default:vp.user.username }})</div>
+          <div class="small text-muted-vd">{{ vp.user.email }} &middot; {{ vp.get_identity_verification_status_display }}</div>
+        </a>
+        {% empty %}
+        <div class="p-3 small text-muted-vd">No matching voters.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

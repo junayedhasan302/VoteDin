@@ -1,0 +1,80 @@
+{% extends 'layouts/admin_base.html' %}
+{% load votedin_tags %}
+{% block title %}{{ tr.users_and_roles }}{% endblock %}
+
+{% block content %}
+<div class="vd-page-header">
+  <div>
+    <h1 class="vd-page-title">{{ tr.users_and_roles }}</h1>
+    <p class="vd-page-subtitle">Manage administrators, election managers, judges, and voter accounts.</p>
+  </div>
+  <a href="{% url 'audit:system_settings' %}" class="btn btn-vd-outline btn-sm">Back to Settings</a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="vd-card">
+      <div class="vd-card-header"><h2 class="vd-card-title">Create User Account</h2></div>
+      <div class="vd-card-body">
+        <form method="post" action="{% url 'accounts:user_create' %}">
+          {% csrf_token %}
+          <div class="mb-2"><label class="form-label">Full Name *</label>{{ create_form.full_name }}</div>
+          <div class="mb-2"><label class="form-label">Username *</label>{{ create_form.username }}</div>
+          <div class="mb-2"><label class="form-label">Email *</label>{{ create_form.email }}</div>
+          <div class="mb-2"><label class="form-label">Role *</label>{{ create_form.role }}</div>
+          <div class="mb-2"><label class="form-label">Password *</label>{{ create_form.password1 }}</div>
+          <div class="mb-3"><label class="form-label">Confirm Password *</label>{{ create_form.password2 }}</div>
+          <button type="submit" class="btn btn-vd-primary btn-sm w-100">Create Account</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="vd-card mb-3">
+      <div class="vd-card-body py-2">
+        <form method="get" class="row g-2 align-items-center">
+          <div class="col-md-5"><input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Search users..."></div>
+          <div class="col-md-5">
+            <select name="role" class="form-select form-select-sm">
+              <option value="">All Roles</option>
+              {% for val, lbl in roles %}
+              <option value="{{ val }}" {% if role_filter == val %}selected{% endif %}>{{ lbl }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-2"><button type="submit" class="btn btn-vd-primary btn-sm w-100">Filter</button></div>
+        </form>
+      </div>
+    </div>
+
+    <div class="vd-card">
+      <div class="table-responsive">
+        <table class="vd-table">
+          <thead>
+            <tr><th>User</th><th>Role</th><th>Status</th><th class="text-end">{{ tr.actions }}</th></tr>
+          </thead>
+          <tbody>
+            {% for u in users %}
+            <tr>
+              <td>
+                <div class="fw-semibold">{{ u.display_name }}</div>
+                <div class="text-muted-vd small">{{ u.username }} &middot; {{ u.email }}</div>
+              </td>
+              <td><span class="vd-badge {{ u.role|role_badge }}">{{ u.get_role_display }}</span></td>
+              <td>
+                {% if u.is_active %}<span class="vd-badge badge-status-active">Active</span>
+                {% else %}<span class="vd-badge badge-status-cancelled">Inactive</span>{% endif %}
+              </td>
+              <td class="text-end">
+                <a href="{% url 'accounts:user_edit' u.pk %}" class="btn btn-vd-outline btn-sm py-1 px-2">Edit</a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

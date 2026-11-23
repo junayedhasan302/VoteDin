@@ -1,0 +1,107 @@
+{% extends 'layouts/admin_base.html' %}
+{% load votedin_tags %}
+{% block title %}{{ tr.elections }}{% endblock %}
+
+{% block content %}
+<div class="vd-page-header">
+  <div>
+    <h1 class="vd-page-title">{{ tr.elections }}</h1>
+    <p class="vd-page-subtitle">Manage election schedules, status lifecycle, candidates, and eligibility.</p>
+  </div>
+  {% if request.user.is_admin_role %}
+  <a href="{% url 'elections:election_create' %}" class="btn btn-vd-primary btn-sm">
+    <i class="bi bi-plus-lg me-1"></i>{{ tr.create_election }}
+  </a>
+  {% endif %}
+</div>
+
+<div class="vd-card mb-3">
+  <div class="vd-card-body py-3">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label">Search</label>
+        <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Title, slug, description...">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Election Type</label>
+        <select name="type" class="form-select form-select-sm">
+          <option value="">All Types</option>
+          {% for val, lbl in election_types %}
+          <option value="{{ val }}" {% if etype == val %}selected{% endif %}>{{ lbl }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Status</label>
+        <select name="status" class="form-select form-select-sm">
+          <option value="">All Statuses</option>
+          {% for val, lbl in election_statuses %}
+          <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ lbl }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Sort By</label>
+        <select name="sort" class="form-select form-select-sm">
+          <option value="-start_time" {% if sort == '-start_time' %}selected{% endif %}>Newest Start</option>
+          <option value="start_time" {% if sort == 'start_time' %}selected{% endif %}>Oldest Start</option>
+          <option value="title" {% if sort == 'title' %}selected{% endif %}>Title A-Z</option>
+          <option value="-created_at" {% if sort == '-created_at' %}selected{% endif %}>Recently Created</option>
+        </select>
+      </div>
+      <div class="col-md-1">
+        <button type="submit" class="btn btn-vd-primary btn-sm w-100">Filter</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="vd-card">
+  <div class="table-responsive">
+    <table class="vd-table">
+      <thead>
+        <tr>
+          <th>Title</th>
+          <th>Type</th>
+          <th>Voting Method</th>
+          <th>Window</th>
+          <th>Status</th>
+          <th class="text-end">Candidates</th>
+          <th class="text-end">Ballots</th>
+          <th class="text-end">{{ tr.actions }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for elec in page_obj %}
+        <tr>
+          <td>
+            <a href="{% url 'elections:election_detail' elec.pk %}" class="fw-semibold">{{ elec.title }}</a>
+            <div class="text-muted-vd small">{{ elec.slug }}</div>
+          </td>
+          <td>{{ elec.get_election_type_display }}</td>
+          <td>{{ elec.get_voting_method_display }}</td>
+          <td class="small text-muted-vd">
+            {{ elec.start_time|date:"Y-m-d H:i" }}<br>to {{ elec.end_time|date:"Y-m-d H:i" }}
+          </td>
+          <td><span class="vd-badge {{ elec.effective_status|status_badge }}">{{ elec.effective_status_display }}</span></td>
+          <td class="text-end">{{ elec.candidate_count }}</td>
+          <td class="text-end fw-semibold">{{ elec.ballot_count }}</td>
+          <td class="text-end text-nowrap">
+            <a href="{% url 'elections:election_detail' elec.pk %}" class="btn btn-vd-outline btn-sm py-1 px-2">Manage</a>
+            <a href="{% url 'results:election_results_detail' elec.slug %}" class="btn btn-vd-outline btn-sm py-1 px-2">Results</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="8" class="vd-empty-state">
+            <i class="bi bi-inbox"></i>
+            {{ tr.no_records }}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include 'partials/pagination.html' %}
+{% endblock %}

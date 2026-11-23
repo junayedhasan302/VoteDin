@@ -1,0 +1,223 @@
+{% extends 'layouts/admin_base.html' %}
+{% load votedin_tags %}
+{% block title %}{{ tr.overview }}{% endblock %}
+
+{% block content %}
+<div class="vd-page-header">
+  <div>
+    <h1 class="vd-page-title">{{ tr.overview }}</h1>
+    <p class="vd-page-subtitle">{{ tr.welcome_back }}, {{ request.user.display_name }} &middot; {{ request.user.get_role_display }}</p>
+  </div>
+  {% if request.user.is_admin_role %}
+  <div class="d-flex gap-2">
+    <a href="{% url 'voters:voter_create' %}" class="btn btn-vd-outline btn-sm">
+      <i class="bi bi-person-plus me-1"></i>{{ tr.add_voter }}
+    </a>
+    <a href="{% url 'elections:election_create' %}" class="btn btn-vd-primary btn-sm">
+      <i class="bi bi-plus-lg me-1"></i>{{ tr.create_election }}
+    </a>
+  </div>
+  {% endif %}
+</div>
+
+<!-- KPI Widgets -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-2">
+    <div class="vd-stat-card">
+      <div>
+        <div class="vd-stat-label">{{ tr.total_elections }}</div>
+        <div class="vd-stat-value">{{ total_elections }}</div>
+      </div>
+      <div class="vd-stat-icon"><i class="bi bi-calendar2-check"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-2">
+    <div class="vd-stat-card">
+      <div>
+        <div class="vd-stat-label">{{ tr.active_elections }}</div>
+        <div class="vd-stat-value text-success">{{ active_elections }}</div>
+      </div>
+      <div class="vd-stat-icon"><i class="bi bi-broadcast"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-2">
+    <div class="vd-stat-card">
+      <div>
+        <div class="vd-stat-label">{{ tr.registered_voters }}</div>
+        <div class="vd-stat-value">{{ total_voters }}</div>
+      </div>
+      <div class="vd-stat-icon"><i class="bi bi-people"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-2">
+    <div class="vd-stat-card">
+      <div>
+        <div class="vd-stat-label">{{ tr.verified_voters }}</div>
+        <div class="vd-stat-value">{{ verified_voters }}</div>
+      </div>
+      <div class="vd-stat-icon"><i class="bi bi-patch-check"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-2">
+    <div class="vd-stat-card">
+      <div>
+        <div class="vd-stat-label">{{ tr.total_votes }}</div>
+        <div class="vd-stat-value">{{ total_votes }}</div>
+      </div>
+      <div class="vd-stat-icon"><i class="bi bi-box-seam"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-2">
+    <div class="vd-stat-card">
+      <div>
+        <div class="vd-stat-label">{{ tr.pending_verifications }}</div>
+        <div class="vd-stat-value {% if pending_verifications_count %}text-warning{% endif %}">{{ pending_verifications_count }}</div>
+      </div>
+      <div class="vd-stat-icon"><i class="bi bi-hourglass-split"></i></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Participation Chart -->
+  <div class="col-lg-7">
+    <div class="vd-card h-100">
+      <div class="vd-card-header">
+        <h2 class="vd-card-title">Election Participation Overview</h2>
+        <a href="{% url 'results:admin_results_overview' %}" class="small">View Results &rarr;</a>
+      </div>
+      <div class="vd-card-body">
+        <div style="height:260px;">
+          <canvas id="overviewTurnoutChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pending Verifications -->
+  <div class="col-lg-5">
+    <div class="vd-card h-100">
+      <div class="vd-card-header">
+        <h2 class="vd-card-title">{{ tr.pending_verifications }}</h2>
+        {% if request.user.is_admin_role %}
+        <a href="{% url 'voters:voter_list' %}?verification=PENDING" class="small">Review All &rarr;</a>
+        {% endif %}
+      </div>
+      <div class="table-responsive">
+        <table class="vd-table">
+          <tbody>
+            {% for vp in pending_verifications %}
+            <tr>
+              <td>
+                <div class="fw-semibold">{{ vp.user.display_name }}</div>
+                <div class="text-muted-vd small">{{ vp.student_id|default:vp.user.username }} &middot; {{ vp.department.code|default:"-" }}</div>
+              </td>
+              <td class="text-end">
+                {% if request.user.is_admin_role %}
+                <a href="{% url 'voters:voter_detail' vp.pk %}" class="btn btn-vd-outline btn-sm py-1 px-2">Review</a>
+                {% endif %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td class="vd-empty-state py-4">
+                <i class="bi bi-check2-circle"></i>
+                No pending voter verifications.
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Elections -->
+  <div class="col-12">
+    <div class="vd-card">
+      <div class="vd-card-header">
+        <h2 class="vd-card-title">{{ tr.recent_elections }}</h2>
+        <a href="{% url 'elections:election_list' %}" class="small">All Elections &rarr;</a>
+      </div>
+      <div class="table-responsive">
+        <table class="vd-table">
+          <thead>
+            <tr>
+              <th>Election</th>
+              <th>Type</th>
+              <th>Method</th>
+              <th>Schedule</th>
+              <th>Status</th>
+              <th class="text-end">Candidates</th>
+              <th class="text-end">Ballots</th>
+              <th class="text-end">{{ tr.actions }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for elec in recent_elections %}
+            <tr>
+              <td>
+                <a href="{% url 'elections:election_detail' elec.pk %}" class="fw-semibold">{{ elec.title }}</a>
+              </td>
+              <td class="text-muted-vd">{{ elec.get_election_type_display }}</td>
+              <td class="text-muted-vd">{{ elec.get_voting_method_display }}</td>
+              <td class="small text-muted-vd">
+                {{ elec.start_time|date:"M d, H:i" }} &ndash; {{ elec.end_time|date:"M d, H:i" }}
+              </td>
+              <td><span class="vd-badge {{ elec.effective_status|status_badge }}">{{ elec.effective_status_display }}</span></td>
+              <td class="text-end">{{ elec.candidate_count }}</td>
+              <td class="text-end fw-semibold">{{ elec.ballot_count }}</td>
+              <td class="text-end">
+                <a href="{% url 'elections:election_detail' elec.pk %}" class="btn btn-vd-outline btn-sm py-1 px-2">Open</a>
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="8" class="vd-empty-state">
+                <i class="bi bi-calendar2-x"></i>
+                No elections found yet.
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+  const ctx = document.getElementById('overviewTurnoutChart');
+  if (!ctx) return;
+  const labels = {{ chart_labels_json|safe }};
+  const votes = {{ chart_votes_json|safe }};
+  const eligible = {{ chart_eligible_json|safe }};
+  const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
+  const gridColor = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(15,23,42,0.08)';
+  const tickColor = isDark ? '#94A3B8' : '#475569';
+
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: labels.length ? labels : ['No Elections'],
+      datasets: [
+        { label: 'Eligible Voters', data: eligible.length ? eligible : [0], backgroundColor: 'rgba(22, 75, 155, 0.55)', borderColor: '#164B9B', borderWidth: 1, borderRadius: 4 },
+        { label: 'Ballots Cast', data: votes.length ? votes : [0], backgroundColor: 'rgba(59, 130, 246, 0.85)', borderColor: '#3B82F6', borderWidth: 1, borderRadius: 4 }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: tickColor } } },
+      scales: {
+        x: { ticks: { color: tickColor }, grid: { color: gridColor } },
+        y: { beginAtZero: true, ticks: { precision: 0, color: tickColor }, grid: { color: gridColor } }
+      }
+    }
+  });
+})();
+</script>
+{% endblock %}

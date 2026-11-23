@@ -1,0 +1,85 @@
+{% extends 'layouts/admin_base.html' %}
+{% block title %}{% if is_edit %}Edit Election{% else %}{{ tr.create_election }}{% endif %}{% endblock %}
+
+{% block content %}
+<div class="vd-page-header">
+  <div>
+    <h1 class="vd-page-title">{% if is_edit %}Edit Election: {{ election.title }}{% else %}{{ tr.create_election }}{% endif %}</h1>
+    <p class="vd-page-subtitle">Configure election schedule, voting method, and result visibility.</p>
+  </div>
+  <a href="{% url 'elections:election_list' %}" class="btn btn-vd-outline btn-sm">Back to Elections</a>
+</div>
+
+<div class="vd-card" style="max-width:860px;">
+  <div class="vd-card-body">
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+      <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+      {% endif %}
+
+      <div class="row g-3">
+        <div class="col-md-8">
+          <label class="form-label">Election Title *</label>
+          {{ form.title }}
+          {% if form.title.errors %}<div class="text-danger small mt-1">{{ form.title.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Election Type *</label>
+          {{ form.election_type }}
+        </div>
+        <div class="col-12">
+          <label class="form-label">Description *</label>
+          {{ form.description }}
+          {% if form.description.errors %}<div class="text-danger small mt-1">{{ form.description.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Start Date &amp; Time *</label>
+          {{ form.start_time }}
+          {% if form.start_time.errors %}<div class="text-danger small mt-1">{{ form.start_time.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">End Date &amp; Time *</label>
+          {{ form.end_time }}
+          {% if form.end_time.errors %}<div class="text-danger small mt-1">{{ form.end_time.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Voting Method *</label>
+          {{ form.voting_method }}
+          {% if form.voting_method.help_text %}<div class="form-text">{{ form.voting_method.help_text }}</div>{% endif %}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Max Choices (Multiple Choice)</label>
+          {{ form.max_choices }}
+          {% if form.max_choices.errors %}<div class="text-danger small mt-1">{{ form.max_choices.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Initial / Current Status</label>
+          {{ form.status }}
+          {% if form.status.help_text %}<div class="form-text">{{ form.status.help_text }}</div>{% endif %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Result Visibility</label>
+          {{ form.result_visibility }}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Cover Image (Optional)</label>
+          {{ form.cover_image }}
+          {% if form.cover_image.errors %}<div class="text-danger small mt-1">{{ form.cover_image.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="col-12">
+          <div class="form-check">
+            {{ form.require_verified_identity }}
+            <label class="form-check-label ms-1">Require Verified Voter Identity</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-4 d-flex gap-2">
+        <button type="submit" class="btn btn-vd-primary">{{ tr.save }}</button>
+        <a href="{% url 'elections:election_list' %}" class="btn btn-vd-outline">{{ tr.cancel }}</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

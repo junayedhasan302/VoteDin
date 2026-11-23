@@ -1,0 +1,63 @@
+{% extends 'layouts/admin_base.html' %}
+{% block title %}{% if is_edit %}Edit Candidate{% else %}{{ tr.add_candidate }}{% endif %}{% endblock %}
+
+{% block content %}
+<div class="vd-page-header">
+  <div>
+    <h1 class="vd-page-title">{% if is_edit %}Edit Candidate{% else %}{{ tr.add_candidate }}{% endif %}</h1>
+    <p class="vd-page-subtitle">Assign a candidate to an election with a unique ballot symbol.</p>
+  </div>
+  <a href="{% url 'candidates:candidate_list' %}" class="btn btn-vd-outline btn-sm">Back to Candidates</a>
+</div>
+
+<div class="vd-card" style="max-width:760px;">
+  <div class="vd-card-body">
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+      <div class="row g-3">
+        <div class="col-md-12">
+          <label class="form-label">Election *</label>
+          {{ form.election }}
+          {% if form.election.errors %}<div class="text-danger small mt-1">{{ form.election.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Full Name *</label>
+          {{ form.full_name }}
+          {% if form.full_name.errors %}<div class="text-danger small mt-1">{{ form.full_name.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Ballot Symbol / Identifier *</label>
+          {{ form.symbol }}
+          {% if form.symbol.errors %}<div class="text-danger small mt-1">{{ form.symbol.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Department / Affiliation</label>
+          {{ form.affiliation }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Approval Status</label>
+          {{ form.approval_status }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Display Order</label>
+          {{ form.display_order }}
+        </div>
+        <div class="col-12">
+          <label class="form-label">Candidate Description / Manifesto</label>
+          {{ form.description }}
+        </div>
+        <div class="col-12">
+          <label class="form-label">Profile Photo</label>
+          {{ form.photo }}
+          {% if form.photo.errors %}<div class="text-danger small mt-1">{{ form.photo.errors.0 }}</div>{% endif %}
+        </div>
+      </div>
+      <div class="mt-4 d-flex gap-2">
+        <button type="submit" class="btn btn-vd-primary">{{ tr.save }}</button>
+        <a href="{% url 'candidates:candidate_list' %}" class="btn btn-vd-outline">{{ tr.cancel }}</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

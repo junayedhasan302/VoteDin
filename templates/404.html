@@ -1,0 +1,12 @@
+{% extends 'layouts/base.html' %}
+{% block title %}404 — Not Found{% endblock %}
+{% block body %}
+<div class="vd-auth-wrapper">
+  <div class="vd-auth-card text-center">
+    <i class="bi bi-compass text-primary fs-1 mb-2 d-block"></i>
+    <h1 class="h4 fw-bold">404 — Page Not Found</h1>
+    <p class="text-muted-vd small mb-4">The requested VoteDin page or election record could not be found.</p>
+    <a href="{% url 'core:dashboard_router' %}" class="btn btn-vd-primary">Return to Dashboard</a>
+  </div>
+</div>
+{% endblock %}

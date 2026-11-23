@@ -1,0 +1,44 @@
+{% extends 'layouts/voter_base.html' %}
+{% load votedin_tags %}
+{% block title %}{{ tr.upcoming_elections }}{% endblock %}
+
+{% block content %}
+<div class="vd-page-header">
+  <div>
+    <h1 class="vd-page-title">{{ tr.upcoming_elections }}</h1>
+    <p class="vd-page-subtitle">Scheduled elections opening soon. Review candidates and check your eligibility in advance.</p>
+  </div>
+</div>
+
+<div class="row g-3">
+  {% for card in cards %}
+  <div class="col-md-6">
+    <div class="vd-card h-100">
+      <div class="vd-card-body">
+        <div class="d-flex justify-content-between mb-2">
+          <span class="vd-badge badge-status-upcoming">Opens {{ card.election.start_time|date:"M d, Y H:i" }}</span>
+          {% if card.eligibility.is_eligible %}
+          <span class="vd-badge badge-status-active">{{ tr.eligible }}</span>
+          {% else %}
+          <span class="vd-badge badge-status-cancelled">{{ tr.ineligible }}</span>
+          {% endif %}
+        </div>
+        <h2 class="h6 fw-bold">{{ card.election.title }}</h2>
+        <p class="small text-muted-vd">{{ card.election.description|truncatechars:140 }}</p>
+        {% if not card.eligibility.is_eligible %}
+        <div class="small text-danger mb-2">{{ card.eligibility.summary }}</div>
+        {% endif %}
+        <a href="{% url 'voting:voter_election_detail' card.election.slug %}" class="btn btn-vd-outline btn-sm mt-2">Preview Candidates</a>
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12">
+    <div class="vd-card vd-empty-state">
+      <i class="bi bi-calendar-event"></i>
+      No upcoming elections scheduled right now.
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

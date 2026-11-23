@@ -1,0 +1,91 @@
+{% extends 'layouts/admin_base.html' %}
+{% load votedin_tags %}
+{% block title %}Voter: {{ profile.user.display_name }}{% endblock %}
+
+{% block content %}
+<div class="vd-page-header">
+  <div>
+    <h1 class="vd-page-title">{{ profile.user.display_name }}</h1>
+    <p class="vd-page-subtitle">{{ profile.user.username }} &middot; {{ profile.user.email }} &middot; Participated in {{ participation_count }} election(s)</p>
+  </div>
+  <a href="{% url 'voters:voter_list' %}" class="btn btn-vd-outline btn-sm">Back to Voters</a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="vd-card mb-3">
+      <div class="vd-card-header">
+        <h2 class="vd-card-title">Identity Verification Review</h2>
+        <span class="vd-badge {{ profile.identity_verification_status|status_badge }}">{{ profile.get_identity_verification_status_display }}</span>
+      </div>
+      <div class="vd-card-body">
+        <dl class="row small mb-3">
+          <dt class="col-5 text-muted-vd">Student ID</dt><dd class="col-7">{{ profile.student_id|default:"-" }}</dd>
+          <dt class="col-5 text-muted-vd">Institution</dt><dd class="col-7">{{ profile.institution|default:"-" }}</dd>
+          <dt class="col-5 text-muted-vd">Department</dt><dd class="col-7">{{ profile.department|default:"-" }}</dd>
+          <dt class="col-5 text-muted-vd">Intake / Batch</dt><dd class="col-7">{{ profile.intake|default:"-" }}</dd>
+          <dt class="col-5 text-muted-vd">Submitted Notes</dt><dd class="col-7">{{ profile.verification_notes|default:"None" }}</dd>
+          <dt class="col-5 text-muted-vd">Document</dt>
+          <dd class="col-7">
+            {% if profile.verification_document %}
+            <a href="{{ profile.verification_document.url }}" target="_blank">View Uploaded Document</a>
+            {% else %}None uploaded{% endif %}
+          </dd>
+          {% if profile.verified_by %}
+          <dt class="col-5 text-muted-vd">Reviewed By</dt><dd class="col-7">{{ profile.verified_by.display_name }} ({{ profile.verified_at|date:"Y-m-d H:i" }})</dd>
+          {% endif %}
+        </dl>
+
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          <form method="post" action="{% url 'voters:voter_verify_action' profile.pk %}">
+            {% csrf_token %}<input type="hidden" name="decision" value="approve">
+            <button type="submit" class="btn btn-success btn-sm"><i class="bi bi-check-lg me-1"></i>{{ tr.approve }} Verification</button>
+          </form>
+          <form method="post" action="{% url 'voters:voter_verify_action' profile.pk %}">
+            {% csrf_token %}<input type="hidden" name="decision" value="toggle_active">
+            <button type="submit" class="btn btn-vd-outline btn-sm">
+              {% if profile.user.is_active %}Deactivate Account{% else %}Activate Account{% endif %}
+            </button>
+          </form>
+        </div>
+
+        <form method="post" action="{% url 'voters:voter_verify_action' profile.pk %}" class="border-top pt-3" style="border-color: var(--vd-border) !important;">
+          {% csrf_token %}<input type="hidden" name="decision" value="reject">
+          <label class="form-label">Reject with Reason</label>
+          <div class="input-group input-group-sm">
+            <input type="text" name="rejection_reason" class="form-control" placeholder="e.g. Student ID mismatch">
+            <button type="submit" class="btn btn-vd-danger">{{ tr.reject }}</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="vd-card">
+      <div class="vd-card-header"><h2 class="vd-card-title">Edit Voter Details</h2></div>
+      <div class="vd-card-body">
+        <form method="post">
+          {% csrf_token %}
+          <div class="row g-3">
+            <div class="col-md-6"><label class="form-label">Full Name</label>{{ form.full_name }}</div>
+            <div class="col-md-6"><label class="form-label">Email</label>{{ form.email }}</div>
+            <div class="col-md-6"><label class="form-label">Institution</label>{{ form.institution }}</div>
+            <div class="col-md-6"><label class="form-label">Department</label>{{ form.department }}</div>
+            <div class="col-md-6"><label class="form-label">Student ID</label>{{ form.student_id }}</div>
+            <div class="col-md-6"><label class="form-label">Intake / Batch</label>{{ form.intake }}</div>
+            <div class="col-md-6"><label class="form-label">Membership Status</label>{{ form.membership_status }}</div>
+            <div class="col-md-6"><label class="form-label">Verification Status</label>{{ form.identity_verification_status }}</div>
+            <div class="col-md-6"><label class="form-label">Phone</label>{{ form.phone }}</div>
+            <div class="col-md-6 d-flex align-items-end gap-3 pb-2">
+              <div class="form-check">{{ form.is_active }}<label class="form-check-label ms-1">Account Active</label></div>
+              <div class="form-check">{{ form.is_email_verified }}<label class="form-check-label ms-1">Email Verified</label></div>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-vd-primary mt-4">{{ tr.save }}</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
