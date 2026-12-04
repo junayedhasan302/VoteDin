@@ -12,13 +12,20 @@
     </div>
     <p class="vd-page-subtitle">
       {% if ui_lang == 'bn' %}
-        সহজ ৩টি ধাপে নির্বাচন তৈরি করুন। শুরুতে এটি নিরাপদ Draft অবস্থায় থাকবে।
+        নিচের সাজেশন চিপে ক্লিক করেই দ্রুত সব ধাপ অটো-ফিল করতে পারবেন—হাতে টাইপ করার দরকার নেই।
       {% else %}
-        Complete these 3 simple steps. New elections start safely as a Draft until you open voting.
+        Click any suggestion chip in each step to autofill fields instantly—no manual typing required.
       {% endif %}
     </p>
   </div>
-  <a href="{% url 'elections:election_list' %}" class="btn btn-vd-outline btn-sm">Back to Elections</a>
+  <div class="d-flex gap-2">
+    {% if not is_edit %}
+    <button type="button" id="vdAutoFillAllBtn" class="btn btn-vd-outline btn-sm">
+      <i class="bi bi-magic me-1"></i>{% if ui_lang == 'bn' %}সব ধাপ অটো-ফিল করুন{% else %}1-Click Autofill All{% endif %}
+    </button>
+    {% endif %}
+    <a href="{% url 'elections:election_list' %}" class="btn btn-vd-outline btn-sm">Back to Elections</a>
+  </div>
 </div>
 
 <div class="vd-card" style="max-width:880px;">
@@ -56,14 +63,69 @@
 
       <!-- STEP 1: Basic Info -->
       <div class="vd-wizard-pane" data-step="1">
-        <h2 class="h6 fw-bold mb-3">
+        <h2 class="h6 fw-bold mb-2">
           <i class="bi bi-card-heading text-success me-1"></i>
-          {% if ui_lang == 'bn' %}ধাপ ১: নির্বাচনের মূল তথ্য দিন{% else %}Step 1 of 3 — Basic Election Details{% endif %}
+          {% if ui_lang == 'bn' %}ধাপ ১: নির্বাচনের মূল তথ্য (সাজেশন থেকে বেছে নিন){% else %}Step 1 of 3 — Basic Election Details{% endif %}
         </h2>
+
+        {% if not is_edit %}
+        <div class="p-2 px-3 rounded mb-3" style="background:var(--vd-bg-subtle);border:1px solid var(--vd-border);">
+          <div class="small fw-semibold text-muted-vd mb-2">
+            <i class="bi bi-stars text-warning me-1"></i>
+            {% if ui_lang == 'bn' %}দ্রুত টেমপ্লেট (ক্লিক করলেই অটো-ফিল হবে):{% else %}Quick Templates (Click to autofill Step 1):{% endif %}
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-vd-outline btn-sm py-1 px-2 vd-tpl-chip"
+                    data-title="University Student Council Election 2026"
+                    data-type="UNIVERSITY"
+                    data-desc="University-wide student council election open to all verified active students across all departments."
+                    data-preset="INSTITUTION">
+              University Council
+            </button>
+            <button type="button" class="btn btn-vd-outline btn-sm py-1 px-2 vd-tpl-chip"
+                    data-title="CSE Department Executive Committee 2026"
+                    data-type="DEPARTMENT"
+                    data-desc="Department-level election to select representatives for the Computer Science & Engineering student committee."
+                    data-preset="DEPARTMENT" data-dept="CSE">
+              CSE Department
+            </button>
+            <button type="button" class="btn btn-vd-outline btn-sm py-1 px-2 vd-tpl-chip"
+                    data-title="CSE Intake 52 Class Representative Election"
+                    data-type="CLASS_REP"
+                    data-desc="Class Representative (CR) election exclusively for active verified students of CSE Intake 52."
+                    data-preset="DEPT_INTAKE" data-dept="CSE" data-intake="52">
+              Intake 52 CR
+            </button>
+            <button type="button" class="btn btn-vd-outline btn-sm py-1 px-2 vd-tpl-chip"
+                    data-title="Programming Club President Election 2026"
+                    data-type="CLUB"
+                    data-desc="Annual club executive presidency election to lead coding contests, workshops, and student mentorship."
+                    data-preset="ALL_APPROVED">
+              Club President
+            </button>
+            <button type="button" class="btn btn-vd-outline btn-sm py-1 px-2 vd-tpl-chip"
+                    data-title="General Campus Opinion Poll 2026"
+                    data-type="GENERAL"
+                    data-desc="General campus-wide poll open to all approved voters."
+                    data-preset="ALL_APPROVED">
+              General Poll
+            </button>
+          </div>
+        </div>
+        {% endif %}
+
         <div class="row g-3">
           <div class="col-md-8">
             <label class="form-label">Election Title *</label>
             {{ form.title }}
+            <datalist id="vdTitleSuggestions">
+              <option value="University Student Council Election 2026">
+              <option value="CSE Department Executive Committee 2026">
+              <option value="CSE Intake 52 Class Representative Election">
+              <option value="EEE Department Student Forum Election 2026">
+              <option value="Programming Club President Election 2026">
+              <option value="Annual Cultural Club Election 2026">
+            </datalist>
             {% if form.title.errors %}<div class="text-danger small mt-1 vd-server-err">{{ form.title.errors.0 }}</div>{% endif %}
           </div>
           <div class="col-md-4">
@@ -71,7 +133,12 @@
             {{ form.election_type }}
           </div>
           <div class="col-12">
-            <label class="form-label">Description *</label>
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <label class="form-label mb-0">Description *</label>
+              <button type="button" id="vdAutoDescBtn" class="btn btn-link btn-sm p-0 text-decoration-none" style="font-size:12px;">
+                <i class="bi bi-magic me-1"></i>{% if ui_lang == 'bn' %}বিবরণ অটো-লিখুন{% else %}Auto-write description{% endif %}
+              </button>
+            </div>
             {{ form.description }}
             {% if form.description.errors %}<div class="text-danger small mt-1 vd-server-err">{{ form.description.errors.0 }}</div>{% endif %}
           </div>
@@ -85,10 +152,33 @@
 
       <!-- STEP 2: Schedule & Voting Method -->
       <div class="vd-wizard-pane d-none" data-step="2">
-        <h2 class="h6 fw-bold mb-3">
+        <h2 class="h6 fw-bold mb-2">
           <i class="bi bi-calendar2-range text-success me-1"></i>
-          {% if ui_lang == 'bn' %}ধাপ ২: সময়সূচি এবং ভোটের পদ্ধতি নির্বাচন করুন{% else %}Step 2 of 3 — Schedule &amp; Voting Method{% endif %}
+          {% if ui_lang == 'bn' %}ধাপ ২: সময়সূচি ও ভোটের পদ্ধতি (১-ক্লিকে সেট করুন){% else %}Step 2 of 3 — Schedule &amp; Voting Method{% endif %}
         </h2>
+
+        <div class="p-2 px-3 rounded mb-3" style="background:var(--vd-bg-subtle);border:1px solid var(--vd-border);">
+          <div class="small fw-semibold text-muted-vd mb-2">
+            <i class="bi bi-clock-history text-warning me-1"></i>
+            {% if ui_lang == 'bn' %}সময়সূচি সাজেশন:{% else %}Quick Schedule Presets:{% endif %}
+          </div>
+          <div class="d-flex flex-wrap gap-2 mb-2">
+            <button type="button" class="btn btn-vd-outline btn-sm py-1 px-2 vd-time-chip" data-duration="24h">Start Now &bull; 24 Hours</button>
+            <button type="button" class="btn btn-vd-outline btn-sm py-1 px-2 vd-time-chip" data-duration="3d">Start Now &bull; 3 Days</button>
+            <button type="button" class="btn btn-vd-outline btn-sm py-1 px-2 vd-time-chip" data-duration="7d">Start Now &bull; 7 Days</button>
+            <button type="button" class="btn btn-vd-outline btn-sm py-1 px-2 vd-time-chip" data-duration="tomorrow">Tomorrow 9 AM &ndash; 5 PM</button>
+          </div>
+          <div class="small fw-semibold text-muted-vd mb-1">
+            <i class="bi bi-ui-checks-grid text-success me-1"></i>
+            {% if ui_lang == 'bn' %}ভোটের নিয়ম সাজেশন:{% else %}Quick Voting Rule Presets:{% endif %}
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-vd-outline btn-sm py-1 px-2 vd-rule-chip" data-method="SINGLE_CHOICE" data-max="1" data-vis="AFTER_COMPLETION">Single Choice &bull; Publish After Close</button>
+            <button type="button" class="btn btn-vd-outline btn-sm py-1 px-2 vd-rule-chip" data-method="MULTIPLE_CHOICE" data-max="2" data-vis="AFTER_COMPLETION">Multiple Choice (Max 2)</button>
+            <button type="button" class="btn btn-vd-outline btn-sm py-1 px-2 vd-rule-chip" data-method="RANKED_CHOICE" data-max="1" data-vis="LIVE_AGGREGATED">Ranked Choice (IRV) &bull; Live</button>
+          </div>
+        </div>
+
         <div class="row g-3">
           <div class="col-md-6">
             <label class="form-label">Start Date &amp; Time *</label>
@@ -120,7 +210,7 @@
 
       <!-- STEP 3: Voters & Review -->
       <div class="vd-wizard-pane d-none" data-step="3">
-        <h2 class="h6 fw-bold mb-3">
+        <h2 class="h6 fw-bold mb-2">
           <i class="bi bi-people-fill text-success me-1"></i>
           {% if ui_lang == 'bn' %}ধাপ ৩: ভোটার যোগ্যতা ও চূড়ান্ত পর্যালোচনা{% else %}Step 3 of 3 — Who Can Vote &amp; Review{% endif %}
         </h2>
@@ -128,6 +218,18 @@
           {% if not is_edit %}
           <div class="col-12">
             <div class="p-3 rounded" style="background-color: var(--vd-bg-subtle); border: 1px solid var(--vd-border);">
+              <div class="small fw-semibold text-muted-vd mb-2">
+                <i class="bi bi-person-check text-warning me-1"></i>
+                {% if ui_lang == 'bn' %}ভোটার গ্রুপ সাজেশন:{% else %}Quick Voter Group Presets:{% endif %}
+              </div>
+              <div class="d-flex flex-wrap gap-2 mb-3">
+                <button type="button" class="btn btn-vd-outline btn-sm py-1 px-2 vd-elig-chip" data-preset="ALL_APPROVED">All Approved Voters</button>
+                <button type="button" class="btn btn-vd-outline btn-sm py-1 px-2 vd-elig-chip" data-preset="INSTITUTION">Selected University</button>
+                <button type="button" class="btn btn-vd-outline btn-sm py-1 px-2 vd-elig-chip" data-preset="DEPARTMENT" data-dept="CSE">CSE Department</button>
+                <button type="button" class="btn btn-vd-outline btn-sm py-1 px-2 vd-elig-chip" data-preset="DEPT_INTAKE" data-dept="CSE" data-intake="52">CSE Intake 52</button>
+                <button type="button" class="btn btn-vd-outline btn-sm py-1 px-2 vd-elig-chip" data-preset="MANUAL_LIST">Manual Voter List</button>
+              </div>
+
               <div class="row g-3">
                 <div class="col-md-6">
                   <label class="form-label">Who Can Vote?</label>
@@ -146,6 +248,13 @@
                 <div class="col-md-6 preset-field preset-DEPT_INTAKE d-none">
                   <label class="form-label">Target Intake / Batch *</label>
                   {{ form.target_intake }}
+                  <div class="d-flex flex-wrap gap-1 mt-1">
+                    <button type="button" class="btn btn-vd-outline btn-sm py-0 px-2 vd-intake-chip" data-intake="50">50</button>
+                    <button type="button" class="btn btn-vd-outline btn-sm py-0 px-2 vd-intake-chip" data-intake="51">51</button>
+                    <button type="button" class="btn btn-vd-outline btn-sm py-0 px-2 vd-intake-chip" data-intake="52">52</button>
+                    <button type="button" class="btn btn-vd-outline btn-sm py-0 px-2 vd-intake-chip" data-intake="53">53</button>
+                    <button type="button" class="btn btn-vd-outline btn-sm py-0 px-2 vd-intake-chip" data-intake="54">54</button>
+                  </div>
                   {% if form.target_intake.errors %}<div class="text-danger small mt-1 vd-server-err">{{ form.target_intake.errors.0 }}</div>{% endif %}
                 </div>
               </div>
@@ -214,9 +323,39 @@
   const submitBtn = document.getElementById('vdSubmitWizardBtn');
   const alertBox = document.getElementById('vdStepAlert');
 
-  // Toggle max_choices visibility based on voting_method
+  const titleInput = document.getElementById('id_title');
+  const typeSelect = document.getElementById('id_election_type');
+  const descInput = document.getElementById('id_description');
+  const startInput = document.getElementById('id_start_time');
+  const endInput = document.getElementById('id_end_time');
   const methodSelect = document.getElementById('id_voting_method');
+  const maxChoicesInput = document.getElementById('id_max_choices');
+  const visSelect = document.getElementById('id_result_visibility');
   const maxChoicesWrap = document.getElementById('vdMaxChoicesWrap');
+
+  const presetSelect = document.getElementById('id_eligibility_preset');
+  const instSelect = document.getElementById('id_target_institution');
+  const deptSelect = document.getElementById('id_target_department');
+  const intakeInput = document.getElementById('id_target_intake');
+
+  if (titleInput) titleInput.setAttribute('list', 'vdTitleSuggestions');
+
+  function formatLocalDatetime(dt) {
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}T${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
+  }
+
+  function selectFirstOrMatchingOption(selectEl, keyword) {
+    if (!selectEl) return;
+    const opts = Array.from(selectEl.options).filter(o => o.value);
+    if (!opts.length) return;
+    if (keyword) {
+      const match = opts.find(o => o.text.toUpperCase().includes(keyword.toUpperCase()));
+      if (match) { selectEl.value = match.value; return; }
+    }
+    selectEl.value = opts[0].value;
+  }
+
   function syncMethod() {
     if (!methodSelect || !maxChoicesWrap) return;
     maxChoicesWrap.classList.toggle('d-none', methodSelect.value !== 'MULTIPLE_CHOICE');
@@ -224,24 +363,104 @@
   methodSelect?.addEventListener('change', syncMethod);
   syncMethod();
 
-  // Toggle preset fields
-  const presetSelect = document.getElementById('id_eligibility_preset');
   function syncPresets() {
     if (!presetSelect) return;
     const val = presetSelect.value;
     document.querySelectorAll('.preset-field').forEach(el => el.classList.add('d-none'));
     document.querySelectorAll('.preset-' + val).forEach(el => el.classList.remove('d-none'));
+    if (val === 'INSTITUTION' && instSelect && !instSelect.value) selectFirstOrMatchingOption(instSelect);
+    if ((val === 'DEPARTMENT' || val === 'DEPT_INTAKE') && deptSelect && !deptSelect.value) selectFirstOrMatchingOption(deptSelect);
   }
   presetSelect?.addEventListener('change', syncPresets);
   syncPresets();
 
+  // Step 1 Quick Template Chips
+  document.querySelectorAll('.vd-tpl-chip').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (titleInput) titleInput.value = btn.dataset.title || '';
+      if (typeSelect && btn.dataset.type) typeSelect.value = btn.dataset.type;
+      if (descInput) descInput.value = btn.dataset.desc || '';
+      if (presetSelect && btn.dataset.preset) {
+        presetSelect.value = btn.dataset.preset;
+        if (btn.dataset.dept) selectFirstOrMatchingOption(deptSelect, btn.dataset.dept);
+        if (btn.dataset.intake && intakeInput) intakeInput.value = btn.dataset.intake;
+        syncPresets();
+      }
+      updateSummary();
+    });
+  });
+
+  // Auto-write description from Title & Type
+  document.getElementById('vdAutoDescBtn')?.addEventListener('click', () => {
+    const t = titleInput?.value.trim() || 'Academic Election';
+    const typeText = typeSelect ? typeSelect.options[typeSelect.selectedIndex]?.text : 'Election';
+    if (descInput) {
+      descInput.value = `Official ${typeText} for ${t}. Eligible verified voters may cast their secret ballot during the scheduled voting window.`;
+    }
+  });
+
+  // Step 2 Quick Schedule Chips
+  document.querySelectorAll('.vd-time-chip').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const now = new Date();
+      let start = new Date(now.getTime() + 5 * 60000);
+      let end;
+      const d = btn.dataset.duration;
+      if (d === '24h') end = new Date(start.getTime() + 24 * 3600000);
+      else if (d === '3d') end = new Date(start.getTime() + 3 * 86400000);
+      else if (d === '7d') end = new Date(start.getTime() + 7 * 86400000);
+      else {
+        start = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 9, 0, 0);
+        end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 17, 0, 0);
+      }
+      if (startInput) startInput.value = formatLocalDatetime(start);
+      if (endInput) endInput.value = formatLocalDatetime(end);
+      updateSummary();
+    });
+  });
+
+  // Step 2 Quick Voting Rule Chips
+  document.querySelectorAll('.vd-rule-chip').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (methodSelect && !methodSelect.disabled) methodSelect.value = btn.dataset.method;
+      if (maxChoicesInput && !maxChoicesInput.disabled) maxChoicesInput.value = btn.dataset.max || '1';
+      if (visSelect && !visSelect.disabled && btn.dataset.vis) visSelect.value = btn.dataset.vis;
+      syncMethod();
+      updateSummary();
+    });
+  });
+
+  // Step 3 Quick Eligibility & Intake Chips
+  document.querySelectorAll('.vd-elig-chip').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (!presetSelect) return;
+      presetSelect.value = btn.dataset.preset;
+      if (btn.dataset.dept) selectFirstOrMatchingOption(deptSelect, btn.dataset.dept);
+      if (btn.dataset.intake && intakeInput) intakeInput.value = btn.dataset.intake;
+      syncPresets();
+    });
+  });
+  document.querySelectorAll('.vd-intake-chip').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (intakeInput) intakeInput.value = btn.dataset.intake;
+    });
+  });
+
+  // 1-Click Autofill All Steps
+  document.getElementById('vdAutoFillAllBtn')?.addEventListener('click', () => {
+    const firstTpl = document.querySelector('.vd-tpl-chip');
+    firstTpl?.click();
+    document.querySelector('.vd-time-chip[data-duration="3d"]')?.click();
+    document.querySelector('.vd-rule-chip[data-method="SINGLE_CHOICE"]')?.click();
+    showStep(3);
+  });
+
   function updateSummary() {
-    const title = document.getElementById('id_title')?.value.trim() || '-';
-    const typeEl = document.getElementById('id_election_type');
-    const typeTxt = typeEl ? typeEl.options[typeEl.selectedIndex]?.text : '-';
+    const title = titleInput?.value.trim() || '-';
+    const typeTxt = typeSelect ? typeSelect.options[typeSelect.selectedIndex]?.text : '-';
     const methTxt = methodSelect ? methodSelect.options[methodSelect.selectedIndex]?.text : '-';
-    const s = document.getElementById('id_start_time')?.value || '';
-    const e = document.getElementById('id_end_time')?.value || '';
+    const s = startInput?.value || '';
+    const e = endInput?.value || '';
     document.getElementById('vdRevTitle').textContent = title;
     document.getElementById('vdRevType').textContent = typeTxt;
     document.getElementById('vdRevMethod').textContent = methTxt;
@@ -287,18 +506,18 @@
   function validateStep(step) {
     alertBox.classList.add('d-none');
     if (step === 1) {
-      const title = document.getElementById('id_title')?.value.trim();
-      const desc = document.getElementById('id_description')?.value.trim();
+      const title = titleInput?.value.trim();
+      const desc = descInput?.value.trim();
       if (!title || !desc) {
         alertBox.textContent = uiLang === 'bn'
-          ? 'অনুগ্রহ করে নির্বাচনের শিরোনাম এবং বিবরণ পূরণ করুন।'
-          : 'Please enter both an Election Title and Description before continuing.';
+          ? 'অনুগ্রহ করে নির্বাচনের শিরোনাম এবং বিবরণ পূরণ করুন (অথবা উপরের যেকোনো সাজেশনে ক্লিক করুন)।'
+          : 'Please enter Title and Description (or click any Quick Template chip above).';
         alertBox.classList.remove('d-none');
         return false;
       }
     } else if (step === 2) {
-      const s = document.getElementById('id_start_time')?.value;
-      const e = document.getElementById('id_end_time')?.value;
+      const s = startInput?.value;
+      const e = endInput?.value;
       if (!s || !e || e <= s) {
         alertBox.textContent = uiLang === 'bn'
           ? 'সঠিক শুরুর সময় এবং শেষের সময় দিন (শেষের সময় অবশ্যই পরের হতে হবে)।'
@@ -323,7 +542,6 @@
     });
   });
 
-  // Jump automatically to first step that has a server-side validation error
   const firstErr = document.querySelector('.vd-server-err');
   if (firstErr) {
     const errPane = firstErr.closest('.vd-wizard-pane');
