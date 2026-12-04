@@ -435,6 +435,68 @@ a:hover {
   border: 1px solid rgba(212, 168, 67, 0.35);
 }
 
+/* Stepwise Wizard Stepper */
+.vd-stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 22px;
+}
+
+.vd-step-item {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--vd-border);
+  background-color: var(--vd-bg-subtle);
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.15s ease;
+}
+
+.vd-step-item:hover {
+  border-color: var(--vd-electric);
+}
+
+.vd-step-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background-color: var(--vd-bg-elevated);
+  border: 1.5px solid var(--vd-border-strong);
+  color: var(--vd-text-secondary);
+  font-weight: 700;
+  font-size: 12.5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.vd-step-item.active {
+  border-color: var(--vd-gold);
+  background-color: rgba(212, 168, 67, 0.1);
+}
+
+.vd-step-item.active .vd-step-num {
+  background-color: var(--vd-gold);
+  border-color: var(--vd-gold);
+  color: #051611;
+}
+
+.vd-step-item.done {
+  border-color: rgba(16, 185, 129, 0.4);
+  background-color: rgba(0, 106, 78, 0.12);
+}
+
+.vd-step-item.done .vd-step-num {
+  background-color: var(--vd-royal);
+  border-color: var(--vd-electric);
+  color: #FFFFFF;
+}
+
 /* Presenter / Feature Guide Suggestion Box (EN & BN) */
 .vd-guide-box {
   background: linear-gradient(135deg, rgba(0, 106, 78, 0.1) 0%, rgba(212, 168, 67, 0.08) 100%);

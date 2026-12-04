@@ -35,7 +35,19 @@
 <!-- Guided Election Setup Checklist -->
 <div class="vd-card mb-4">
   <div class="vd-card-body py-2 px-3 d-flex flex-wrap align-items-center justify-content-between gap-2 small">
-    <span class="fw-semibold text-muted-vd">Workflow:</span>
+    <span class="vd-badge badge-status-upcoming">
+      {% if not checklist.is_opened %}
+        {% if not checklist.has_candidates %}Step 1 of 5: Add Candidates
+        {% elif not checklist.has_eligible_voters %}Step 2 of 5: Verify Voters
+        {% else %}Step 3 of 5: Ready to Open{% endif %}
+      {% elif not checklist.is_closed %}
+        Step 4 of 5: Voting in Progress
+      {% elif not checklist.is_published %}
+        Step 5 of 5: Publish Results
+      {% else %}
+        Completed (5 / 5)
+      {% endif %}
+    </span>
     <span class="{% if checklist.has_candidates %}text-success{% else %}text-muted-vd{% endif %}">
       <i class="bi {% if checklist.has_candidates %}bi-check-circle-fill{% else %}bi-circle{% endif %} me-1"></i>1. Add Candidates ({{ approved_candidates_count }})
     </span>
