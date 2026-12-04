@@ -3,14 +3,41 @@ VoteDin — Online Custom Voting System
 Django Settings Configuration
 """
 import os
+import secrets
 import socket
+import sys
 from pathlib import Path
 from dotenv import load_dotenv
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+# Banglish Beginner Note:
+# Normal Python e BASE_DIR mane project folder; kintu PyInstaller .exe banale
+# templates/static thake sys._MEIPASS (BUNDLE_DIR) e, ar db.sqlite3/.env thake
+# .exe er paser folder (BASE_DIR) e jaate user er data save thake!
+if getattr(sys, 'frozen', False):
+    BASE_DIR = Path(sys.executable).resolve().parent
+    BUNDLE_DIR = Path(getattr(sys, '_MEIPASS', BASE_DIR))
+else:
+    BASE_DIR = Path(__file__).resolve().parent.parent
+    BUNDLE_DIR = BASE_DIR
+
+# Auto-create a local .env with a fresh SECRET_KEY if missing (e.g. first run on a new PC)
+_env_path = BASE_DIR / '.env'
+if not _env_path.exists():
+    _env_path.write_text(
+        f'SECRET_KEY={secrets.token_urlsafe(54)}\n'
+        'DEBUG=False\n'
+        'ALLOWED_HOSTS=127.0.0.1,localhost\n'
+        'CSRF_TRUSTED_ORIGINS=http://127.0.0.1:8000,http://localhost:8000\n'
+        'VOTEDIN_HOST=127.0.0.1\n'
+        'VOTEDIN_PORT=8000\n'
+        'DB_ENGINE=sqlite3\n'
+        'DB_NAME=db.sqlite3\n'
+        'DEMO_QUICK_LOGIN=False\n',
+        encoding='utf-8',
+    )
 
 # Load .env file if present
-load_dotenv(BASE_DIR / '.env')
+load_dotenv(_env_path)
 
 
 def _env_bool(name: str, default: bool = False) -> bool:
@@ -107,7 +134,7 @@ ROOT_URLCONF = 'votedin_project.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [BASE_DIR / 'templates'],
+        'DIRS': [BUNDLE_DIR / 'templates'],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -199,7 +226,7 @@ USE_TZ = True
 
 # Static & Media files
 STATIC_URL = '/static/'
-STATICFILES_DIRS = [BASE_DIR / 'static']
+STATICFILES_DIRS = [BUNDLE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 WHITENOISE_USE_FINDERS = True
 STORAGES = {
