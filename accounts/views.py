@@ -6,6 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 
 from accounts.forms import (
     LoginForm,
@@ -26,11 +27,18 @@ def _is_rate_limited(username: str, ip_address: str | None) -> bool:
     max_attempts = getattr(settings, 'LOGIN_RATE_LIMIT_MAX_ATTEMPTS', 5)
     window_secs = getattr(settings, 'LOGIN_RATE_LIMIT_WINDOW_SECONDS', 300)
     cutoff = timezone.now() - timedelta(seconds=window_secs)
-    recent_failures = LoginAttempt.objects.filter(
-        was_successful=False,
-        attempted_at__gte=cutoff,
-    ).filter(Q(username__iexact=username) | Q(ip_address=ip_address)).count()
-    return recent_failures >= max_attempts
+    base_qs = LoginAttempt.objects.filter(was_successful=False, attempted_at__gte=cutoff)
+
+    if ip_address:
+        per_pair = base_qs.filter(username__iexact=username, ip_address=ip_address).count()
+        if per_pair >= max_attempts:
+            return True
+        per_ip = base_qs.filter(ip_address=ip_address).count()
+        if per_ip >= max_attempts * 4:
+            return True
+        return False
+
+    return base_qs.filter(username__iexact=username).count() >= max_attempts
 
 
 def login_view(request):
@@ -83,8 +91,10 @@ def login_view(request):
                 target_id=user.pk,
                 request=request,
             )
-            next_url = request.GET.get('next')
-            if next_url and next_url.startswith('/'):
+            next_url = request.GET.get('next', '')
+            if next_url and url_has_allowed_host_and_scheme(
+                next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+            ):
                 return redirect(next_url)
             return redirect('core:dashboard_router')
         else:
@@ -106,41 +116,56 @@ def register_view(request):
         user.is_active = True
         user.save()
 
+        sid = (form.cleaned_data.get('student_id') or '').strip()
+        initial_verif = (
+            VoterProfile.VerificationStatus.PENDING
+            if sid
+            else VoterProfile.VerificationStatus.UNVERIFIED
+        )
         profile = VoterProfile.objects.create(
             user=user,
             institution=form.cleaned_data.get('institution'),
             department=form.cleaned_data.get('department'),
-            student_id=(form.cleaned_data.get('student_id') or '').strip(),
+            student_id=sid,
             intake=(form.cleaned_data.get('intake') or '').strip(),
             membership_status=VoterProfile.MembershipStatus.ACTIVE,
-            identity_verification_status=VoterProfile.VerificationStatus.UNVERIFIED,
+            identity_verification_status=initial_verif,
+            submitted_for_verification_at=timezone.now() if sid else None,
         )
 
-        notify_user(
-            recipient=user,
-            title='Welcome to VoteDin — Complete Identity Verification',
-            message='Your voter account has been created. Please submit your identity verification details in your Profile to participate in restricted elections.',
-            category=Notification.Category.VERIFICATION,
-            link='/voter/profile/',
-        )
+        if initial_verif == VoterProfile.VerificationStatus.PENDING:
+            notify_user(
+                recipient=user,
+                title='Welcome to VoteDin — Verification Pending Approval',
+                message='Your voter account has been created and submitted for administrator approval.',
+                category=Notification.Category.VERIFICATION,
+                link='/voter/profile/',
+            )
+            reg_msg = 'Registration successful! Your account is pending administrator approval.'
+        else:
+            notify_user(
+                recipient=user,
+                title='Welcome to VoteDin — Complete Identity Verification',
+                message='Your voter account has been created. Please add your Student ID and submit for approval in your Profile.',
+                category=Notification.Category.VERIFICATION,
+                link='/voter/profile/',
+            )
+            reg_msg = 'Registration successful! Sign in and complete your profile to request approval.'
         notify_admins(
             title='New Voter Registered',
-            message=f'{user.display_name} ({user.username}) registered as a new voter.',
+            message=f'{user.display_name} ({user.username}) registered as a new voter ({initial_verif}).',
             category=Notification.Category.VERIFICATION,
             link=f'/admin-panel/voters/{profile.pk}/',
         )
         log_audit(
             action='VOTER_SELF_REGISTERED',
-            summary=f'Voter {user.username} self-registered (status: unverified).',
+            summary=f'Voter {user.username} self-registered (status: {initial_verif.lower()}).',
             actor=user,
             target_type='User',
             target_id=user.pk,
             request=request,
         )
-        messages.success(
-            request,
-            'Registration successful! You can now sign in and submit your identity details for verification.',
-        )
+        messages.success(request, reg_msg)
         return redirect('accounts:login')
 
     return render(request, 'accounts/register.html', {'form': form})
@@ -202,7 +227,7 @@ def user_management_list(request):
         'q': q,
         'roles': User.Role.choices,
         'create_form': create_form,
-        'active_nav': 'settings',
+        'active_nav': 'users',
     })
 
 
@@ -266,5 +291,5 @@ def user_edit_view(request, pk):
     return render(request, 'admin_panel/user_edit.html', {
         'target_user': target_user,
         'form': form,
-        'active_nav': 'settings',
+        'active_nav': 'users',
     })

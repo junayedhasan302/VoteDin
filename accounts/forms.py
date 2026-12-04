@@ -114,6 +114,19 @@ class StaffUserRoleForm(forms.ModelForm):
             'is_email_verified': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
         }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance and self.instance.pk and self.instance.is_super_admin:
+            self.fields['role'].disabled = True
+            self.fields['is_active'].disabled = True
+        else:
+            self.fields['role'].choices = [
+                (User.Role.ADMIN, 'Admin'),
+                (User.Role.MANAGER, 'Manager'),
+                (User.Role.JUDGE, 'Judge / Observer'),
+                (User.Role.VOTER, 'Voter'),
+            ]
+
 
 class StyledPasswordChangeForm(PasswordChangeForm):
     def __init__(self, *args, **kwargs):

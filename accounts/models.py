@@ -69,13 +69,17 @@ class User(AbstractUser):
         if not self.full_name:
             combined = f'{self.first_name} {self.last_name}'.strip()
             self.full_name = combined or self.username
-        if self.is_superuser and self.role != self.Role.SUPER_ADMIN:
+        if self.is_superuser and not self.pk and self.role != self.Role.SUPER_ADMIN:
             self.role = self.Role.SUPER_ADMIN
         if self.role == self.Role.SUPER_ADMIN:
             self.is_staff = True
             self.is_superuser = True
         elif self.role == self.Role.ADMIN:
             self.is_staff = True
+            self.is_superuser = False
+        else:
+            self.is_staff = False
+            self.is_superuser = False
         super().save(*args, **kwargs)
 
     @property
