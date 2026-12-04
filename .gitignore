@@ -28,6 +28,7 @@ first_run_admin.txt
 # PyInstaller Build Artifacts
 build/
 dist/
+*.zip
 
 # Backups & Local Desktop Profile
 backups/
