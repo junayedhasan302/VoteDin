@@ -9,6 +9,11 @@ class PreferencesMiddleware:
     """
     1. Enforces server-side idle session timeout (ignoring background /live/ polling).
     2. Syncs UI theme (light/dark) and language (en/bn) between session and authenticated User.
+
+    Banglish Beginner Note:
+    - Middleware prottek HTTP request er age run hoy.
+    - Background `/live/` polling request asle `last_activity` update kora hoy na,
+      ta na hole user PC chhere chole geleo session kokhonoi expire hoto na!
     """
 
     def __init__(self, get_response):

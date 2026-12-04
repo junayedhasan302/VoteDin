@@ -16,6 +16,12 @@ def get_client_ip(request):
 def role_required(*allowed_roles):
     """
     Server-side role guard. Always verifies authenticated user role on every request.
+
+    Banglish Beginner Note:
+    - Sudhu HTML template e button hide korlei security hoy na! Keu URL likhe direct
+      access korte pare. Tai prottek sensitive view er upore @role_required/@admin_required
+      use korte hoy.
+    - @login_required age check kore user logged-in kina, tarpor role check hoy.
     """
     def decorator(view_func):
         @login_required
