@@ -43,7 +43,7 @@
       {% csrf_token %}
       {% if starts_in_future %}
       <div class="form-check mb-3">
-        <input type="checkbox" name="start_now" value="1" id="startNowChk" class="form-check-input">
+        <input type="checkbox" name="start_now" value="1" id="startNowChk" class="form-check-input" checked>
         <label for="startNowChk" class="form-check-label">
           Start voting immediately instead of waiting for the scheduled start time
         </label>
