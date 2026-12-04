@@ -1,6 +1,10 @@
+from pathlib import Path
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import Q
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
@@ -221,7 +225,27 @@ def voter_verify_action_view(request, pk):
                 request=request,
             )
             messages.info(request, f'Account "{user.display_name}" {state}.')
+    next_url = request.POST.get('next', '')
+    if next_url == 'list':
+        return redirect('voters:voter_list')
     return redirect('voters:voter_detail', pk=profile.pk)
+
+
+@login_required
+def verification_document_view(request, pk):
+    """
+    Serves a voter's verification document strictly to Admins/Super Admins
+    or the voter who owns the profile.
+    """
+    profile = get_object_or_404(VoterProfile.objects.select_related('user'), pk=pk)
+    if not (request.user.is_admin_role or request.user.pk == profile.user_id):
+        raise PermissionDenied('You do not have permission to access this verification document.')
+    if not profile.verification_document:
+        raise Http404('No verification document uploaded.')
+    file_path = Path(profile.verification_document.path)
+    if not file_path.exists():
+        raise Http404('Verification document file is missing on disk.')
+    return FileResponse(open(file_path, 'rb'), as_attachment=False, filename=file_path.name)
 
 
 @admin_required

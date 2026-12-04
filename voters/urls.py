@@ -9,4 +9,5 @@ urlpatterns = [
     path('institutions/', views.institutions_departments_view, name='institutions_departments'),
     path('<int:pk>/', views.voter_detail_view, name='voter_detail'),
     path('<int:pk>/verify/', views.voter_verify_action_view, name='voter_verify_action'),
+    path('<int:pk>/document/', views.verification_document_view, name='verification_document'),
 ]

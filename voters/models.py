@@ -1,7 +1,14 @@
+import os
+import uuid
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
 from core.validators import validate_document_upload
+
+
+def verification_doc_upload_path(instance, filename):
+    ext = os.path.splitext(filename)[1].lower()
+    return f'verification_docs/{uuid.uuid4().hex}{ext}'
 
 
 class Institution(models.Model):
@@ -94,7 +101,7 @@ class VoterProfile(models.Model):
         db_index=True,
     )
     verification_document = models.FileField(
-        upload_to='verification_docs/',
+        upload_to=verification_doc_upload_path,
         blank=True,
         null=True,
         validators=[validate_document_upload],
