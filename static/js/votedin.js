@@ -68,6 +68,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const usernameInput = loginForm?.querySelector('input[name="username"]');
     const passwordInput = loginForm?.querySelector('input[name="password"]');
+    const tapEnabled = recentBox.dataset.tapEnabled === '1';
+    const tapSavedForm = document.getElementById('vdTapSavedForm');
+    const tapSavedInput = document.getElementById('vdTapSavedIdentifier');
 
     items.forEach((item) => {
       const chip = document.createElement('div');
@@ -77,9 +80,16 @@ document.addEventListener('DOMContentLoaded', () => {
       selectBtn.type = 'button';
       selectBtn.className = 'btn btn-vd-outline py-1 px-2';
       selectBtn.style.fontSize = '12px';
-      selectBtn.textContent = item.identifier;
-      selectBtn.title = 'Click to fill username and enter password';
+      selectBtn.textContent = tapEnabled ? `⚡ ${item.identifier}` : item.identifier;
+      selectBtn.title = tapEnabled
+        ? 'Tap to sign in immediately (Demo Mode)'
+        : 'Click to fill username and enter password';
       selectBtn.addEventListener('click', () => {
+        if (tapEnabled && tapSavedForm && tapSavedInput) {
+          tapSavedInput.value = item.identifier;
+          tapSavedForm.submit();
+          return;
+        }
         if (usernameInput) {
           usernameInput.value = item.identifier;
           usernameInput.dispatchEvent(new Event('change', { bubbles: true }));

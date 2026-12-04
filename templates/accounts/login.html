@@ -4,7 +4,7 @@
 {% block body %}
 <div class="vd-auth-wrapper">
   <div class="vd-auth-card">
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
       <div class="d-flex align-items-center gap-2">
         <div class="vd-brand-mark"><i class="bi bi-check2-square"></i></div>
         <div>
@@ -18,7 +18,7 @@
           <input type="hidden" name="lang" value="{% if ui_lang == 'en' %}bn{% else %}en{% endif %}">
           <input type="hidden" name="next" value="{{ request.get_full_path }}">
           <button type="submit" class="btn btn-vd-outline btn-sm py-1 px-2" style="font-size:11.5px;">
-            {% if ui_lang == 'en' %}বাংলা{% else %}EN{% endif %}
+            <i class="bi bi-translate me-1"></i>{% if ui_lang == 'en' %}বাংলা{% else %}EN{% endif %}
           </button>
         </form>
         <form method="post" action="{% url 'core:set_theme' %}">
@@ -35,27 +35,97 @@
     {% include 'partials/messages.html' %}
 
     <h1 class="h5 fw-bold mb-1">{{ tr.login }}</h1>
-    <p class="text-muted-vd mb-3" style="font-size:13px;">Access your election workspace or voter ballot portal.</p>
+    <p class="text-muted-vd mb-3" style="font-size:13px;">
+      {% if ui_lang == 'bn' %}আপনার নির্বাচন ড্যাশবোর্ড বা ভোটার পোর্টালে প্রবেশ করুন।{% else %}Access your election workspace or voter ballot portal.{% endif %}
+    </p>
 
-    <!-- Recent Accounts (username-only localStorage; never stores passwords) -->
-    <div id="vdRecentAccountsBox" class="mb-3 d-none">
+    {% if demo_quick_login %}
+    <!-- Tap-to-Login (Presentation Mode Only; zero passwords in HTML/JS) -->
+    <div class="mb-3 p-3 rounded" style="background:var(--vd-bg-subtle);border:1px solid var(--vd-border);">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="small fw-semibold">
+          <i class="bi bi-lightning-charge-fill text-warning me-1"></i>
+          {% if ui_lang == 'bn' %}ট্যাপ-টু-লগইন (ডেমো মোড){% else %}Tap to Login (Demo Mode){% endif %}
+        </span>
+        <span class="vd-badge badge-status-upcoming" style="font-size:10px;">1-Tap</span>
+      </div>
+      <div class="d-flex flex-column gap-2">
+        {% if tap_accounts.super_admin %}
+        <form method="post" action="{% url 'accounts:tap_login' %}" class="m-0">
+          {% csrf_token %}<input type="hidden" name="role_key" value="super_admin">
+          <button type="submit" class="vd-tap-card">
+            <span class="d-flex align-items-center gap-2">
+              <i class="bi bi-shield-fill-check text-warning"></i>
+              <span><strong class="small d-block">Super Admin</strong><span class="text-muted-vd" style="font-size:11px;">{{ tap_accounts.super_admin.username }}</span></span>
+            </span>
+            <span class="vd-badge badge-role-super" style="font-size:10px;">Tap &rarr;</span>
+          </button>
+        </form>
+        {% endif %}
+        {% if tap_accounts.admin %}
+        <form method="post" action="{% url 'accounts:tap_login' %}" class="m-0">
+          {% csrf_token %}<input type="hidden" name="role_key" value="admin">
+          <button type="submit" class="vd-tap-card">
+            <span class="d-flex align-items-center gap-2">
+              <i class="bi bi-person-badge-fill text-success"></i>
+              <span><strong class="small d-block">Admin</strong><span class="text-muted-vd" style="font-size:11px;">{{ tap_accounts.admin.username }}</span></span>
+            </span>
+            <span class="vd-badge badge-role-admin" style="font-size:10px;">Tap &rarr;</span>
+          </button>
+        </form>
+        {% endif %}
+        {% if tap_accounts.voter %}
+        <form method="post" action="{% url 'accounts:tap_login' %}" class="m-0">
+          {% csrf_token %}<input type="hidden" name="role_key" value="voter">
+          <button type="submit" class="vd-tap-card">
+            <span class="d-flex align-items-center gap-2">
+              <i class="bi bi-person-check-fill text-info"></i>
+              <span><strong class="small d-block">Saved / Demo Voter</strong><span class="text-muted-vd" style="font-size:11px;">{{ tap_accounts.voter.username }}</span></span>
+            </span>
+            <span class="vd-badge badge-role-voter" style="font-size:10px;">Tap &rarr;</span>
+          </button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Saved / Recent Accounts (username-only localStorage; NEVER stores passwords) -->
+    <div id="vdRecentAccountsBox" class="mb-3 d-none"
+         data-tap-enabled="{% if demo_quick_login %}1{% else %}0{% endif %}"
+         data-tap-url="{% url 'accounts:tap_login' %}">
       <div class="d-flex justify-content-between align-items-center mb-1">
-        <span class="small fw-semibold text-muted-vd">Recent Accounts</span>
-        <button type="button" id="vdClearRecentAccounts" class="btn btn-link btn-sm p-0 text-decoration-none" style="font-size:11.5px;">Clear all</button>
+        <span class="small fw-semibold text-muted-vd">
+          <i class="bi bi-clock-history me-1"></i>
+          {% if ui_lang == 'bn' %}সংরক্ষিত অ্যাকাউন্ট{% else %}Saved Users{% endif %}
+        </span>
+        <button type="button" id="vdClearRecentAccounts" class="btn btn-link btn-sm p-0 text-decoration-none" style="font-size:11.5px;">
+          {% if ui_lang == 'bn' %}সব মুছুন{% else %}Clear all{% endif %}
+        </button>
       </div>
       <div id="vdRecentAccountsList" class="d-flex flex-wrap gap-2"></div>
+      <form id="vdTapSavedForm" method="post" action="{% url 'accounts:tap_login' %}" class="d-none">
+        {% csrf_token %}
+        <input type="hidden" name="saved_identifier" id="vdTapSavedIdentifier">
+      </form>
     </div>
 
     <form method="post" id="vdLoginForm" data-single-submit="true">
       {% csrf_token %}
       <div class="mb-3">
-        <label class="form-label" for="{{ form.username.id_for_label }}">Username or Email</label>
+        <label class="form-label" for="{{ form.username.id_for_label }}">
+          {% if ui_lang == 'bn' %}ইউজারনেম বা ইমেইল{% else %}Username or Email{% endif %}
+        </label>
         {{ form.username }}
       </div>
       <div class="mb-3">
         <div class="d-flex justify-content-between">
-          <label class="form-label" for="{{ form.password.id_for_label }}">Password</label>
-          <a href="{% url 'accounts:password_reset' %}" style="font-size:12px;">Forgot password?</a>
+          <label class="form-label" for="{{ form.password.id_for_label }}">
+            {% if ui_lang == 'bn' %}পাসওয়ার্ড{% else %}Password{% endif %}
+          </label>
+          <a href="{% url 'accounts:password_reset' %}" style="font-size:12px;">
+            {% if ui_lang == 'bn' %}পাসওয়ার্ড ভুলে গেছেন?{% else %}Forgot password?{% endif %}
+          </a>
         </div>
         {{ form.password }}
       </div>
@@ -64,9 +134,20 @@
       </button>
     </form>
 
-    <div class="text-center mt-4 pt-3 border-top" style="border-color: var(--vd-border) !important; font-size: 13px;">
-      <span class="text-muted-vd">New voter?</span>
-      <a href="{% url 'accounts:register' %}" class="fw-semibold ms-1">Create Voter Account</a>
+    <div class="vd-guide-box mt-3 mb-0 py-2 px-3" style="font-size:12px;">
+      <strong><i class="bi bi-lightbulb text-warning me-1"></i>{% if ui_lang == 'bn' %}নিরাপত্তা নোট:{% else %}Security Note:{% endif %}</strong>
+      {% if ui_lang == 'bn' %}
+        সংরক্ষিত ইউজার তালিকায় কোনো পাসওয়ার্ড জমা রাখা হয় না। প্রোডাকশনে <code>DEMO_QUICK_LOGIN=False</code> রাখুন।
+      {% else %}
+        Saved Users stores usernames only (never passwords). Set <code>DEMO_QUICK_LOGIN=False</code> in <code>.env</code> for production.
+      {% endif %}
+    </div>
+
+    <div class="text-center mt-3 pt-3 border-top" style="border-color: var(--vd-border) !important; font-size: 13px;">
+      <span class="text-muted-vd">{% if ui_lang == 'bn' %}নতুন ভোটার?{% else %}New voter?{% endif %}</span>
+      <a href="{% url 'accounts:register' %}" class="fw-semibold ms-1">
+        {% if ui_lang == 'bn' %}ভোটার অ্যাকাউন্ট তৈরি করুন{% else %}Create Voter Account{% endif %}
+      </a>
     </div>
   </div>
 </div>

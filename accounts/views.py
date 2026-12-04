@@ -3,10 +3,12 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
 
 from accounts.forms import (
     LoginForm,
@@ -101,7 +103,64 @@ def login_view(request):
             LoginAttempt.objects.create(username=raw_identifier, ip_address=ip_address, was_successful=False)
             messages.error(request, 'Invalid username/email or password.')
 
-    return render(request, 'accounts/login.html', {'form': form})
+    demo_enabled = getattr(settings, 'DEMO_QUICK_LOGIN', False)
+    tap_accounts = {}
+    if demo_enabled:
+        tap_accounts = {
+            'super_admin': User.objects.filter(role=User.Role.SUPER_ADMIN, is_active=True).first(),
+            'admin': User.objects.filter(role=User.Role.ADMIN, is_active=True).first(),
+            'voter': User.objects.filter(role=User.Role.VOTER, is_active=True).first(),
+        }
+
+    return render(request, 'accounts/login.html', {
+        'form': form,
+        'demo_quick_login': demo_enabled,
+        'tap_accounts': tap_accounts,
+    })
+
+
+@require_POST
+def demo_quick_login_view(request):
+    """
+    Beginner Note: Ei function ta sudhu presentation/demo mode (DEMO_QUICK_LOGIN=True)
+    on thakle 1-tap e Super Admin, Admin, ba Saved User e login korte dey.
+    Real production e .env te DEMO_QUICK_LOGIN=False rakhle eta 403 block korbe.
+    """
+    if not getattr(settings, 'DEMO_QUICK_LOGIN', False):
+        raise PermissionDenied('Demo quick-login is disabled.')
+
+    role_key = request.POST.get('role_key', '').strip()
+    saved_identifier = request.POST.get('saved_identifier', '').strip()
+    target_user = None
+
+    if saved_identifier:
+        target_user = User.objects.filter(
+            Q(username__iexact=saved_identifier) | Q(email__iexact=saved_identifier),
+            is_active=True,
+        ).first()
+    elif role_key == 'super_admin':
+        target_user = User.objects.filter(role=User.Role.SUPER_ADMIN, is_active=True).first()
+    elif role_key == 'admin':
+        target_user = User.objects.filter(role=User.Role.ADMIN, is_active=True).first()
+    elif role_key == 'voter':
+        target_user = User.objects.filter(role=User.Role.VOTER, is_active=True).first()
+
+    if not target_user:
+        messages.error(request, 'Selected account is unavailable or deactivated.')
+        return redirect('accounts:login')
+
+    login(request, target_user, backend='django.contrib.auth.backends.ModelBackend')
+    request.session['ui_theme'] = target_user.preferred_theme
+    request.session['ui_lang'] = target_user.preferred_language
+    log_audit(
+        action='DEMO_TAP_LOGIN',
+        summary=f'Tap-to-Login used for {target_user.username} ({target_user.role}).',
+        actor=target_user,
+        target_type='User',
+        target_id=target_user.pk,
+        request=request,
+    )
+    return redirect('core:dashboard_router')
 
 
 def register_view(request):
