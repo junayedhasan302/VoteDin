@@ -184,9 +184,7 @@ class Election(models.Model):
         # Voters
         if self.result_visibility == self.ResultVisibility.LIVE_AGGREGATED:
             return self.effective_status in (self.ElectionStatus.ACTIVE, self.ElectionStatus.COMPLETED) or self.results_published
-        if self.result_visibility == self.ResultVisibility.HIDDEN_UNTIL_END:
-            return self.effective_status == self.ElectionStatus.COMPLETED
-        # AFTER_COMPLETION
+        # HIDDEN_UNTIL_END and AFTER_COMPLETION both require election completion AND explicit admin publication
         return self.effective_status == self.ElectionStatus.COMPLETED and self.results_published
 
 
