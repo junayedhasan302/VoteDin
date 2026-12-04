@@ -1,0 +1,25 @@
+{% if guide %}
+<div class="vd-guide-box no-print">
+  <details>
+    <summary class="vd-guide-header list-unstyled">
+      <span class="d-flex align-items-center gap-2 small fw-semibold">
+        <i class="bi bi-lightbulb-fill text-warning"></i>
+        <span>{{ guide.title }}</span>
+      </span>
+      <span class="vd-badge badge-status-upcoming" style="font-size:10.5px;">
+        {% if ui_lang == 'bn' %}নির্দেশিকা দেখুন{% else %}Guide / Explain{% endif %}
+      </span>
+    </summary>
+    <div class="mt-2 pt-2 border-top small" style="border-color: var(--vd-border) !important;">
+      <p class="mb-1 text-muted-vd">{{ guide.summary }}</p>
+      {% if guide.points %}
+      <ul class="mb-0 ps-3 text-muted-vd">
+        {% for pt in guide.points %}
+        <li>{{ pt }}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+  </details>
+</div>
+{% endif %}

@@ -1,7 +1,18 @@
 from django import template
+from core.feature_guides import FEATURE_GUIDES
 from core.translations import translate
 
 register = template.Library()
+
+
+@register.inclusion_tag('partials/feature_guide.html', takes_context=True)
+def feature_guide(context, key):
+    lang = context.get('ui_lang', 'en')
+    entry = FEATURE_GUIDES.get(key, {})
+    return {
+        'guide': entry.get(lang) or entry.get('en'),
+        'ui_lang': lang,
+    }
 
 
 @register.simple_tag(takes_context=True)

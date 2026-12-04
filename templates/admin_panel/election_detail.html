@@ -3,11 +3,19 @@
 {% block title %}{{ election.title }}{% endblock %}
 
 {% block content %}
+{% feature_guide 'election_detail' %}
 <div class="vd-page-header">
   <div>
-    <div class="d-flex align-items-center gap-2 mb-1">
+    <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
       <h1 class="vd-page-title">{{ election.title }}</h1>
-      <span class="vd-badge {{ election.effective_status|status_badge }}">{{ election.effective_status_display }}</span>
+      <span class="vd-badge {{ election.effective_status|status_badge }}">
+        {% if election.effective_status == 'ACTIVE' %}<span class="vd-live-dot"></span>{% endif %}{{ election.effective_status_display }}
+      </span>
+      {% if election.effective_status == 'ACTIVE' %}
+      <span class="vd-timer-pill"><i class="bi bi-stopwatch"></i><span data-countdown-to="{{ election.end_time|date:'c' }}" data-prefix-en="Ends in" data-prefix-bn="শেষ হতে বাকি" data-ended-en="Voting Closed" data-ended-bn="ভোটগ্রহণ সমাপ্ত">--:--:--</span></span>
+      {% elif election.effective_status == 'UPCOMING' %}
+      <span class="vd-timer-pill"><i class="bi bi-clock"></i><span data-countdown-to="{{ election.start_time|date:'c' }}" data-prefix-en="Starts in" data-prefix-bn="শুরু হতে বাকি" data-ended-en="Opening Now" data-ended-bn="এখন শুরু">--:--:--</span></span>
+      {% endif %}
     </div>
     <p class="vd-page-subtitle">{{ election.get_election_type_display }} &middot; {{ election.get_voting_method_display }} &middot; {{ election.start_time|date:"M d, Y H:i" }} &ndash; {{ election.end_time|date:"M d, Y H:i" }}</p>
   </div>
