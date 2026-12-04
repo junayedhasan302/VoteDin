@@ -368,3 +368,23 @@ class VoteDinExpandedSecurityAndWorkflowTests(TestCase):
             rows = conn3.execute('SELECT label FROM items;').fetchall()
             conn3.close()
             self.assertEqual(rows, [('original_published_result',)])
+
+    def test_tap_to_login_env_gate_and_roles(self):
+        c = Client()
+        # Disabled -> 403
+        with override_settings(DEMO_QUICK_LOGIN=False):
+            r_off = c.post(reverse('accounts:tap_login'), {'role_key': 'super_admin'})
+            self.assertEqual(r_off.status_code, 403)
+
+        # Enabled -> 302 redirect to dashboard for Super Admin, Admin, and Saved User
+        with override_settings(DEMO_QUICK_LOGIN=True):
+            r_sa = c.post(reverse('accounts:tap_login'), {'role_key': 'super_admin'})
+            self.assertEqual(r_sa.status_code, 302)
+            c.post(reverse('accounts:logout'))
+
+            r_adm = c.post(reverse('accounts:tap_login'), {'role_key': 'admin'})
+            self.assertEqual(r_adm.status_code, 302)
+            c.post(reverse('accounts:logout'))
+
+            r_saved = c.post(reverse('accounts:tap_login'), {'saved_identifier': 'v_exp1'})
+            self.assertEqual(r_saved.status_code, 302)
