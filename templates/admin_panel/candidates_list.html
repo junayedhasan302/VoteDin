@@ -81,6 +81,10 @@
           <td class="text-end text-nowrap">
             {% if can_create %}
             <a href="{% url 'candidates:candidate_edit' cand.pk %}" class="btn btn-vd-outline btn-sm py-1 px-2">Edit</a>
+            <form method="post" action="{% url 'candidates:candidate_delete' cand.pk %}" class="d-inline" onsubmit="return confirm('Delete candidate {{ cand.full_name }}?');">
+              {% csrf_token %}<input type="hidden" name="next" value="list">
+              <button class="btn btn-vd-danger btn-sm py-1 px-2">Delete</button>
+            </form>
             {% endif %}
           </td>
         </tr>

@@ -72,9 +72,6 @@ def candidate_create_view(request):
         candidate = form.save(commit=False)
         if not can_manage_election(request.user, candidate.election):
             raise PermissionDenied('You cannot add candidates to this election.')
-        if candidate.election.has_started or candidate.election.has_ballots:
-            messages.error(request, 'Cannot add candidates after voting has started or ballots have been cast.')
-            return redirect('elections:election_detail', pk=candidate.election_id)
         candidate.created_by = request.user
         candidate.save()
         log_audit(
@@ -100,9 +97,6 @@ def candidate_edit_view(request, pk):
     candidate = get_object_or_404(Candidate.objects.select_related('election'), pk=pk)
     if not can_manage_election(request.user, candidate.election):
         raise PermissionDenied('You do not have permission to edit this candidate.')
-    if candidate.election.has_started or candidate.election.has_ballots:
-        messages.error(request, 'Candidates are locked after voting has started or ballots have been cast.')
-        return redirect('elections:election_detail', pk=candidate.election_id)
 
     manageable = _manageable_elections(request.user)
     form = CandidateForm(manageable, request.POST or None, request.FILES or None, instance=candidate)
@@ -135,12 +129,6 @@ def candidate_delete_view(request, pk):
 
     if request.method == 'POST':
         election = candidate.election
-        if election.has_started or election.has_ballots:
-            messages.error(
-                request,
-                'Cannot delete a candidate after voting has begun or ballots have been cast.',
-            )
-            return redirect('elections:election_detail', pk=election.pk)
         name = candidate.full_name
         candidate.delete()
         log_audit(
@@ -152,5 +140,7 @@ def candidate_delete_view(request, pk):
             request=request,
         )
         messages.success(request, f'Candidate "{name}" removed.')
+        if request.POST.get('next') == 'list':
+            return redirect('candidates:candidate_list')
         return redirect('elections:election_detail', pk=election.pk)
     return redirect('candidates:candidate_list')

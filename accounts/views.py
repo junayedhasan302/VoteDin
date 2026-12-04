@@ -352,3 +352,24 @@ def user_edit_view(request, pk):
         'form': form,
         'active_nav': 'users',
     })
+
+
+@super_admin_required
+def user_delete_view(request, pk):
+    target_user = get_object_or_404(User, pk=pk)
+    if request.method == 'POST':
+        if target_user.pk == request.user.pk or target_user.is_super_admin:
+            messages.error(request, 'Cannot delete your own or another Super Admin account.')
+            return redirect('accounts:user_management_list')
+        uname = target_user.username
+        target_user.delete()
+        log_audit(
+            action='USER_DELETED',
+            summary=f'Super Admin deleted user "{uname}".',
+            actor=request.user,
+            target_type='User',
+            target_id=pk,
+            request=request,
+        )
+        messages.success(request, f'User "{uname}" deleted.')
+    return redirect('accounts:user_management_list')

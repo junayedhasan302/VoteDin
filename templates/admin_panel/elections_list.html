@@ -88,8 +88,13 @@
           <td class="text-end">{{ elec.candidate_count }}</td>
           <td class="text-end fw-semibold">{{ elec.ballot_count }}</td>
           <td class="text-end text-nowrap">
-            <a href="{% url 'elections:election_detail' elec.pk %}" class="btn btn-vd-outline btn-sm py-1 px-2">Manage</a>
-            <a href="{% url 'results:election_results_detail' elec.slug %}" class="btn btn-vd-outline btn-sm py-1 px-2">Results</a>
+            <a href="{% url 'elections:election_detail' elec.pk %}" class="btn btn-vd-outline btn-sm py-1 px-2">Open</a>
+            {% if request.user.is_admin_role %}
+            <a href="{% url 'elections:election_edit' elec.pk %}" class="btn btn-vd-outline btn-sm py-1 px-2">Edit</a>
+            <form method="post" action="{% url 'elections:election_delete' elec.pk %}" class="d-inline" onsubmit="return confirm('Delete election {{ elec.title }}?');">
+              {% csrf_token %}<button class="btn btn-vd-danger btn-sm py-1 px-2">Delete</button>
+            </form>
+            {% endif %}
           </td>
         </tr>
         {% empty %}

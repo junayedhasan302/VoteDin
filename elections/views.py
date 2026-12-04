@@ -152,7 +152,6 @@ def election_create_view(request):
     form = ElectionForm(request.POST or None, request.FILES or None, user=request.user)
     if request.method == 'POST' and form.is_valid():
         election = form.save(commit=False)
-        election.status = Election.ElectionStatus.DRAFT
         election.created_by = request.user
         election.save()
 
@@ -173,7 +172,7 @@ def election_create_view(request):
 
         log_audit(
             action='ELECTION_CREATED',
-            summary=f'Created draft election "{election.title}" ({election.get_election_type_display()}, preset={preset}).',
+            summary=f'Created election "{election.title}" ({election.get_election_type_display()}, status={election.status}).',
             actor=request.user,
             target_type='Election',
             target_id=election.pk,
@@ -182,7 +181,7 @@ def election_create_view(request):
         )
         messages.success(
             request,
-            f'Draft election "{election.title}" created. Next step: add candidates and verify who can vote.',
+            f'Election "{election.title}" created successfully.',
         )
         return redirect('elections:election_detail', pk=election.pk)
 
@@ -264,9 +263,6 @@ def election_edit_view(request, pk):
 def election_delete_view(request, pk):
     election = get_object_or_404(Election, pk=pk)
     if request.method == 'POST':
-        if election.has_ballots:
-            messages.error(request, 'Cannot delete an election that already has cast ballots. Cancel or archive it instead.')
-            return redirect('elections:election_detail', pk=election.pk)
         title = election.title
         election.delete()
         log_audit(
@@ -414,7 +410,14 @@ def election_status_action_view(request, pk):
     old_status = election.status
 
     if action == 'publish':
-        return redirect('elections:election_open', pk=pk)
+        now = timezone.now()
+        if election.start_time > now:
+            election.start_time = now
+        if election.end_time <= now:
+            election.end_time = now + timezone.timedelta(days=3)
+        election.status = Election.ElectionStatus.ACTIVE
+        election.save(update_fields=['start_time', 'end_time', 'status', 'updated_at'])
+        msg = f'Election "{election.title}" is now Active.'
     elif action == 'pause':
         election.status = Election.ElectionStatus.PAUSED
         election.save(update_fields=['status', 'updated_at'])
@@ -456,7 +459,13 @@ def election_status_action_view(request, pk):
         election.save(update_fields=['status', 'results_published', 'reopened_reason', 'reopened_by', 'reopened_at', 'updated_at'])
         msg = f'Election "{election.title}" formally reopened (published results hidden). Audit recorded.'
     elif action == 'publish_results':
-        return redirect('elections:election_publish_results', pk=pk)
+        if not request.user.is_admin_role:
+            raise PermissionDenied('Only Administrators may publish official results.')
+        election.status = Election.ElectionStatus.COMPLETED
+        election.results_published = True
+        election.results_published_at = timezone.now()
+        election.save(update_fields=['status', 'results_published', 'results_published_at', 'updated_at'])
+        msg = f'Results published for "{election.title}".'
     elif action == 'unpublish_results':
         if not request.user.is_admin_role:
             raise PermissionDenied('Only Administrators may unpublish results.')

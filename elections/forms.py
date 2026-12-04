@@ -44,21 +44,22 @@ class ElectionForm(forms.ModelForm):
     target_intake = forms.CharField(
         max_length=60,
         required=False,
-        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. 52 or 52, 53'}),
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. 52'}),
     )
 
     class Meta:
         model = Election
         fields = [
             'title', 'description', 'election_type', 'cover_image',
-            'start_time', 'end_time', 'voting_method',
+            'start_time', 'end_time', 'status', 'voting_method',
             'max_choices', 'result_visibility', 'require_verified_identity',
         ]
         widgets = {
             'title': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. CSE Department Council Election 2026'}),
-            'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Describe the purpose of this election...'}),
+            'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 2, 'placeholder': 'Short description...'}),
             'election_type': forms.Select(attrs={'class': 'form-select'}),
             'cover_image': forms.ClearableFileInput(attrs={'class': 'form-control'}),
+            'status': forms.Select(attrs={'class': 'form-select'}),
             'voting_method': forms.Select(attrs={'class': 'form-select', 'id': 'id_voting_method'}),
             'max_choices': forms.NumberInput(attrs={'class': 'form-control', 'min': 1, 'max': 20}),
             'result_visibility': forms.Select(attrs={'class': 'form-select'}),
@@ -73,20 +74,14 @@ class ElectionForm(forms.ModelForm):
                 self.initial['start_time'] = timezone.localtime(self.instance.start_time).strftime('%Y-%m-%dT%H:%M')
             if self.instance.end_time:
                 self.initial['end_time'] = timezone.localtime(self.instance.end_time).strftime('%Y-%m-%dT%H:%M')
-            if self.instance.has_ballots or self.instance.status != Election.ElectionStatus.DRAFT:
-                self.fields['voting_method'].disabled = True
-                self.fields['max_choices'].disabled = True
-                self.fields['voting_method'].help_text = 'Locked once the election is opened or ballots exist.'
-                self.fields['max_choices'].help_text = 'Locked once the election is opened or ballots exist.'
         else:
             now = timezone.localtime()
-            self.initial.setdefault('start_time', (now + timedelta(minutes=15)).strftime('%Y-%m-%dT%H:%M'))
+            self.initial.setdefault('start_time', now.strftime('%Y-%m-%dT%H:%M'))
             self.initial.setdefault('end_time', (now + timedelta(days=3)).strftime('%Y-%m-%dT%H:%M'))
+            self.initial.setdefault('status', Election.ElectionStatus.ACTIVE)
 
-        # Only Admins / Super Admins may alter result_visibility (prevents Manager from exposing live tallies)
         if user and not user.is_admin_role:
             self.fields['result_visibility'].disabled = True
-            self.fields['result_visibility'].help_text = 'Only Administrators can change result visibility.'
 
     def clean(self):
         cleaned = super().clean()
@@ -104,14 +99,14 @@ class ElectionForm(forms.ModelForm):
         preset = cleaned.get('eligibility_preset')
         if not (self.instance and self.instance.pk):
             if preset == 'INSTITUTION' and not cleaned.get('target_institution'):
-                self.add_error('target_institution', 'Please select an institution for this eligibility preset.')
+                self.add_error('target_institution', 'Please select an institution.')
             elif preset == 'DEPARTMENT' and not cleaned.get('target_department'):
-                self.add_error('target_department', 'Please select a department for this eligibility preset.')
+                self.add_error('target_department', 'Please select a department.')
             elif preset == 'DEPT_INTAKE':
                 if not cleaned.get('target_department'):
                     self.add_error('target_department', 'Please select a department.')
                 if not (cleaned.get('target_intake') or '').strip():
-                    self.add_error('target_intake', 'Please specify at least one intake/batch (e.g. 52).')
+                    self.add_error('target_intake', 'Please specify an intake/batch (e.g. 52).')
         return cleaned
 
 

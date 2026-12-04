@@ -29,9 +29,6 @@ class CandidateForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         if allowed_elections is not None:
             self.fields['election'].queryset = allowed_elections
-        if self.instance and self.instance.pk and (self.instance.election.has_started or self.instance.election.has_ballots):
-            self.fields['election'].disabled = True
-            self.fields['election'].help_text = 'Cannot move candidate after voting has started.'
 
     def clean(self):
         cleaned = super().clean()

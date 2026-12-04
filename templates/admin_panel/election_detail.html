@@ -24,9 +24,7 @@
     {% if can_manage %}
     <a href="{% url 'elections:election_edit' election.pk %}" class="btn btn-vd-outline btn-sm"><i class="bi bi-pencil me-1"></i>Edit</a>
     <a href="{% url 'eligibility:eligibility_edit' election.pk %}" class="btn btn-vd-outline btn-sm"><i class="bi bi-sliders2 me-1"></i>Who Can Vote</a>
-    {% if not election.has_started and not election.has_ballots %}
     <a href="{% url 'candidates:candidate_create' %}?election={{ election.pk }}" class="btn btn-vd-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>{{ tr.add_candidate }}</a>
-    {% endif %}
     {% endif %}
     <a href="{% url 'results:election_results_detail' election.slug %}" class="btn btn-vd-outline btn-sm"><i class="bi bi-bar-chart me-1"></i>{{ tr.view_results }}</a>
   </div>
@@ -114,46 +112,35 @@
       <strong>Lifecycle Controls:</strong> Current stored status is <code>{{ election.status }}</code> &middot; Results Published: <strong>{% if election.results_published %}Yes{% else %}No{% endif %}</strong>
     </div>
     <div class="d-flex flex-wrap gap-2">
-      {% if election.status == 'DRAFT' %}
-      <a href="{% url 'elections:election_open' election.pk %}" class="btn btn-success btn-sm"><i class="bi bi-broadcast me-1"></i>Open Election</a>
+      {% if election.status == 'DRAFT' or election.status == 'PAUSED' or election.status == 'PUBLISHED' %}
+      <form method="post" action="{% url 'elections:election_status_action' election.pk %}">
+        {% csrf_token %}<input type="hidden" name="action" value="publish">
+        <button class="btn btn-success btn-sm"><i class="bi bi-broadcast me-1"></i>Open Now</button>
+      </form>
       {% endif %}
-      {% if election.effective_status == 'ACTIVE' or election.status == 'PUBLISHED' or election.effective_status == 'UPCOMING' %}
+      {% if election.effective_status == 'ACTIVE' %}
       <form method="post" action="{% url 'elections:election_status_action' election.pk %}">
         {% csrf_token %}<input type="hidden" name="action" value="pause">
-        <button class="btn btn-warning btn-sm">Pause Voting</button>
-      </form>
-      <form method="post" action="{% url 'elections:election_status_action' election.pk %}" onsubmit="return confirm('Close this election now and stop accepting votes?');">
-        {% csrf_token %}<input type="hidden" name="action" value="complete">
-        <button class="btn btn-vd-outline btn-sm">Close Election</button>
-      </form>
-      {% endif %}
-      {% if election.status == 'PAUSED' %}
-      <form method="post" action="{% url 'elections:election_status_action' election.pk %}">
-        {% csrf_token %}<input type="hidden" name="action" value="resume">
-        <button class="btn btn-success btn-sm">Resume Voting</button>
+        <button class="btn btn-warning btn-sm">Pause</button>
       </form>
       <form method="post" action="{% url 'elections:election_status_action' election.pk %}">
         {% csrf_token %}<input type="hidden" name="action" value="complete">
         <button class="btn btn-vd-outline btn-sm">Close Election</button>
       </form>
       {% endif %}
-      {% if election.effective_status == 'COMPLETED' and request.user.is_admin_role %}
-      <button type="button" class="btn btn-warning btn-sm" data-bs-toggle="modal" data-bs-target="#reopenModal">
-        Authorized Reopen
-      </button>
+      {% if request.user.is_admin_role %}
         {% if not election.results_published %}
-        <a href="{% url 'elections:election_publish_results' election.pk %}" class="btn btn-vd-primary btn-sm">
-          <i class="bi bi-megaphone me-1"></i>Preview &amp; Publish Results
-        </a>
+        <form method="post" action="{% url 'elections:election_status_action' election.pk %}">
+          {% csrf_token %}<input type="hidden" name="action" value="publish_results">
+          <button class="btn btn-vd-primary btn-sm"><i class="bi bi-megaphone me-1"></i>Publish Results</button>
+        </form>
         {% else %}
         <form method="post" action="{% url 'elections:election_status_action' election.pk %}">
           {% csrf_token %}<input type="hidden" name="action" value="unpublish_results">
           <input type="hidden" name="unpublish_reason" value="Administrative review">
-          <button class="btn btn-vd-outline btn-sm">Hide Published Results</button>
+          <button class="btn btn-vd-outline btn-sm">Hide Results</button>
         </form>
         {% endif %}
-      {% endif %}
-      {% if request.user.is_admin_role and not election.has_ballots %}
       <form method="post" action="{% url 'elections:election_delete' election.pk %}" onsubmit="return confirm('Delete this election permanently?');">
         {% csrf_token %}
         <button class="btn btn-vd-danger btn-sm">Delete</button>
@@ -170,7 +157,7 @@
     <div class="vd-card">
       <div class="vd-card-header">
         <h2 class="vd-card-title">Candidates</h2>
-        {% if can_manage and not election.has_started and not election.has_ballots %}
+        {% if can_manage %}
         <a href="{% url 'candidates:candidate_create' %}?election={{ election.pk }}" class="btn btn-vd-primary btn-sm py-1">+ Add Candidate</a>
         {% endif %}
       </div>
@@ -206,15 +193,11 @@
               <td><span class="vd-badge {{ cand.approval_status|status_badge }}">{{ cand.get_approval_status_display }}</span></td>
               {% if can_manage %}
               <td class="text-end text-nowrap">
-                {% if not election.has_started and not election.has_ballots %}
                 <a href="{% url 'candidates:candidate_edit' cand.pk %}" class="btn btn-vd-outline btn-sm py-1 px-2">Edit</a>
                 <form method="post" action="{% url 'candidates:candidate_delete' cand.pk %}" class="d-inline" onsubmit="return confirm('Delete candidate {{ cand.full_name }}?');">
                   {% csrf_token %}
                   <button class="btn btn-vd-danger btn-sm py-1 px-2">Delete</button>
                 </form>
-                {% else %}
-                <span class="small text-muted-vd">Locked</span>
-                {% endif %}
               </td>
               {% endif %}
             </tr>

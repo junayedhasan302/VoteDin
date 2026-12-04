@@ -253,6 +253,62 @@ def verification_document_view(request, pk):
 
 
 @admin_required
+def voter_delete_view(request, pk):
+    profile = get_object_or_404(VoterProfile.objects.select_related('user'), pk=pk)
+    if request.method == 'POST':
+        user = profile.user
+        name = user.display_name
+        user.delete()
+        log_audit(
+            action='VOTER_DELETED',
+            summary=f'Deleted voter account "{name}" (profile #{pk}).',
+            actor=request.user,
+            target_type='VoterProfile',
+            target_id=pk,
+            request=request,
+        )
+        messages.success(request, f'Voter "{name}" deleted.')
+        return redirect('voters:voter_list')
+    return redirect('voters:voter_detail', pk=pk)
+
+
+@admin_required
+def institution_delete_view(request, pk):
+    inst = get_object_or_404(Institution, pk=pk)
+    if request.method == 'POST':
+        name = inst.name
+        inst.delete()
+        log_audit(
+            action='INSTITUTION_DELETED',
+            summary=f'Deleted institution "{name}".',
+            actor=request.user,
+            target_type='Institution',
+            target_id=pk,
+            request=request,
+        )
+        messages.success(request, f'Institution "{name}" deleted.')
+    return redirect('voters:institutions_departments')
+
+
+@admin_required
+def department_delete_view(request, pk):
+    dept = get_object_or_404(Department, pk=pk)
+    if request.method == 'POST':
+        code = dept.code
+        dept.delete()
+        log_audit(
+            action='DEPARTMENT_DELETED',
+            summary=f'Deleted department "{code}".',
+            actor=request.user,
+            target_type='Department',
+            target_id=pk,
+            request=request,
+        )
+        messages.success(request, f'Department "{code}" deleted.')
+    return redirect('voters:institutions_departments')
+
+
+@admin_required
 def institutions_departments_view(request):
     inst_form = InstitutionForm()
     dept_form = DepartmentForm()

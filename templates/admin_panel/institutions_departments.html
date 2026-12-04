@@ -49,11 +49,21 @@
             <div>
               <strong>{{ inst.name }}</strong> <span class="vd-badge badge-status-upcoming ms-1">{{ inst.code }}</span>
             </div>
-            <span class="small text-muted-vd">@{{ inst.email_domain|default:"any" }}</span>
+            <div class="d-flex align-items-center gap-2">
+              <span class="small text-muted-vd">@{{ inst.email_domain|default:"any" }}</span>
+              <form method="post" action="{% url 'voters:institution_delete' inst.pk %}" class="d-inline" onsubmit="return confirm('Delete institution {{ inst.code }}?');">
+                {% csrf_token %}<button class="btn btn-vd-danger btn-sm py-0 px-2">&times;</button>
+              </form>
+            </div>
           </div>
           <div class="d-flex flex-wrap gap-2">
             {% for dept in inst.departments.all %}
-            <span class="vd-badge badge-status-completed">{{ dept.code }} — {{ dept.name }}</span>
+            <span class="vd-badge badge-status-completed">
+              {{ dept.code }} — {{ dept.name }}
+              <form method="post" action="{% url 'voters:department_delete' dept.pk %}" class="d-inline ms-1" onsubmit="return confirm('Delete department {{ dept.code }}?');">
+                {% csrf_token %}<button type="submit" class="btn btn-link p-0 text-danger text-decoration-none" style="font-size:12px;line-height:1;">&times;</button>
+              </form>
+            </span>
             {% empty %}
             <span class="small text-muted-vd">No departments yet.</span>
             {% endfor %}

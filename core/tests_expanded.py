@@ -213,6 +213,7 @@ class VoteDinExpandedSecurityAndWorkflowTests(TestCase):
             'election_type': Election.ElectionType.DEPARTMENT,
             'start_time': start,
             'end_time': bad_end,
+            'status': Election.ElectionStatus.DRAFT,
             'voting_method': Election.VotingMethod.SINGLE_CHOICE,
             'max_choices': 1,
             'result_visibility': Election.ResultVisibility.HIDDEN_UNTIL_END,
@@ -231,6 +232,7 @@ class VoteDinExpandedSecurityAndWorkflowTests(TestCase):
             'election_type': Election.ElectionType.DEPARTMENT,
             'start_time': start,
             'end_time': good_end,
+            'status': Election.ElectionStatus.DRAFT,
             'voting_method': Election.VotingMethod.SINGLE_CHOICE,
             'max_choices': 1,
             'result_visibility': Election.ResultVisibility.HIDDEN_UNTIL_END,
@@ -388,3 +390,20 @@ class VoteDinExpandedSecurityAndWorkflowTests(TestCase):
 
             r_saved = c.post(reverse('accounts:tap_login'), {'saved_identifier': 'v_exp1'})
             self.assertEqual(r_saved.status_code, 302)
+
+    def test_full_crud_delete_operations_for_voter_user_election(self):
+        c = Client()
+        c.force_login(self.super_admin)
+
+        # Delete voter
+        vp_id = self.voter_susp.voter_profile.pk
+        c.post(reverse('voters:voter_delete', args=[vp_id]))
+        self.assertFalse(User.objects.filter(pk=self.voter_susp.pk).exists())
+
+        # Delete regular user (Admin)
+        c.post(reverse('accounts:user_delete', args=[self.admin.pk]))
+        self.assertFalse(User.objects.filter(pk=self.admin.pk).exists())
+
+        # Cannot delete self (Super Admin)
+        c.post(reverse('accounts:user_delete', args=[self.super_admin.pk]))
+        self.assertTrue(User.objects.filter(pk=self.super_admin.pk).exists())

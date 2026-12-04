@@ -112,7 +112,10 @@
               <button type="submit" class="btn btn-success btn-sm py-1 px-2">Approve</button>
             </form>
             {% endif %}
-            <a href="{% url 'voters:voter_detail' vp.pk %}" class="btn btn-vd-outline btn-sm py-1 px-2">Review / Edit</a>
+            <a href="{% url 'voters:voter_detail' vp.pk %}" class="btn btn-vd-outline btn-sm py-1 px-2">Edit</a>
+            <form method="post" action="{% url 'voters:voter_delete' vp.pk %}" class="d-inline" onsubmit="return confirm('Delete voter {{ vp.user.display_name }}?');">
+              {% csrf_token %}<button class="btn btn-vd-danger btn-sm py-1 px-2">Delete</button>
+            </form>
           </td>
         </tr>
         {% empty %}

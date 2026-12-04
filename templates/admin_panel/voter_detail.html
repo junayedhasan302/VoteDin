@@ -8,7 +8,12 @@
     <h1 class="vd-page-title">{{ profile.user.display_name }}</h1>
     <p class="vd-page-subtitle">{{ profile.user.username }} &middot; {{ profile.user.email }} &middot; Participated in {{ participation_count }} election(s)</p>
   </div>
-  <a href="{% url 'voters:voter_list' %}" class="btn btn-vd-outline btn-sm">Back to Voters</a>
+  <div class="d-flex gap-2">
+    <form method="post" action="{% url 'voters:voter_delete' profile.pk %}" onsubmit="return confirm('Delete voter {{ profile.user.display_name }} permanently?');">
+      {% csrf_token %}<button class="btn btn-vd-danger btn-sm">Delete Voter</button>
+    </form>
+    <a href="{% url 'voters:voter_list' %}" class="btn btn-vd-outline btn-sm">Back to Voters</a>
+  </div>
 </div>
 
 <div class="row g-4">
