@@ -143,6 +143,12 @@ def election_list_view(request):
 
 @admin_required
 def election_create_view(request):
+    """
+    Banglish Beginner Note:
+    - Form e file upload thakle `request.FILES` pass korte bhulben na!
+    - `POST` successful hole sobsomoy `redirect(...)` korte hoy (PRG pattern),
+      ta na hole user browser refresh (F5) dile same form 2 bar submit hoye jabe.
+    """
     form = ElectionForm(request.POST or None, request.FILES or None, user=request.user)
     if request.method == 'POST' and form.is_valid():
         election = form.save(commit=False)

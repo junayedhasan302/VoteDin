@@ -41,6 +41,10 @@ def log_audit(
     """
     Records an administrative or security audit event.
     Strictly strips sensitive keys (passwords, tokens, secret ballot choices).
+
+    Banglish Beginner Note:
+    - Audit log e kokhonoi user er password, session token, ba voter kon candidate ke
+      vote diyeche seta save kora jabe na. `_sanitize_metadata()` sei key gula bad dey.
     """
     ip_address = get_client_ip(request) if request else None
     actor_user = actor if (actor and getattr(actor, 'is_authenticated', False)) else None

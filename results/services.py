@@ -24,6 +24,13 @@ class ResultService:
 
     @classmethod
     def calculate_election_results(cls, election: Election) -> dict:
+        """
+        Banglish Beginner Note:
+        - Result sobsomoy AnonymousVote & AnonymousVoteSelection table theke count hoy,
+          BallotParticipation theke noy — jaate secret ballot maintain thake.
+        - `turnout_rate` calculate korar age `eligible_count > 0` check kora hoyeche,
+          na hole ZeroDivisionError hoye site crash korto (beginner der common bhul!).
+        """
         candidates = list(
             Candidate.objects.filter(
                 election=election,

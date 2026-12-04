@@ -236,6 +236,10 @@ def verification_document_view(request, pk):
     """
     Serves a voter's verification document strictly to Admins/Super Admins
     or the voter who owns the profile.
+
+    Banglish Beginner Note:
+    - `VoterProfile.objects.get(pk=pk)` use korle record na thakle 500 Server Error hoy;
+      `get_object_or_404` use korle clean 404 Not Found page dekhay.
     """
     profile = get_object_or_404(VoterProfile.objects.select_related('user'), pk=pk)
     if not (request.user.is_admin_role or request.user.pk == profile.user_id):
