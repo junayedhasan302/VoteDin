@@ -1,13 +1,21 @@
 {% extends 'layouts/voter_base.html' %}
+{% load votedin_tags %}
 {% block title %}Cast Ballot — {{ election.title }}{% endblock %}
 
 {% block content %}
+{% feature_guide 'vote_booth' %}
 <div class="vd-page-header">
   <div>
     <h1 class="vd-page-title">Secure Voting Booth</h1>
     <p class="vd-page-subtitle">{{ election.title }} &middot; {{ election.get_voting_method_display }}</p>
   </div>
-  <a href="{% url 'voting:voter_election_detail' election.slug %}" class="btn btn-vd-outline btn-sm">Back to Election</a>
+  <div class="d-flex align-items-center gap-2">
+    <span class="vd-timer-pill">
+      <i class="bi bi-stopwatch"></i>
+      <span data-countdown-to="{{ election.end_time|date:'c' }}" data-prefix-en="Time Left:" data-prefix-bn="বাকি সময়:" data-ended-en="Voting Closed" data-ended-bn="ভোট সমাপ্ত">--:--:--</span>
+    </span>
+    <a href="{% url 'voting:voter_election_detail' election.slug %}" class="btn btn-vd-outline btn-sm">Back to Election</a>
+  </div>
 </div>
 
 <div class="vd-privacy-banner mb-3">

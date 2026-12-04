@@ -15,8 +15,12 @@
   <div class="col-md-6">
     <div class="vd-card h-100">
       <div class="vd-card-body">
-        <div class="d-flex justify-content-between mb-2">
+        <div class="d-flex justify-content-between align-items-center mb-2 gap-2 flex-wrap">
           <span class="vd-badge badge-status-upcoming">Opens {{ card.election.start_time|date:"M d, Y H:i" }}</span>
+          <span class="vd-timer-pill" style="font-size:11px;padding:2px 8px;">
+            <i class="bi bi-clock"></i>
+            <span data-countdown-to="{{ card.election.start_time|date:'c' }}" data-prefix-en="Starts in" data-prefix-bn="শুরু হতে বাকি" data-ended-en="Open Now" data-ended-bn="এখন চালু">--:--:--</span>
+          </span>
           {% if card.eligibility.is_eligible %}
           <span class="vd-badge badge-status-active">{{ tr.eligible }}</span>
           {% else %}

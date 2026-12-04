@@ -296,6 +296,49 @@ document.addEventListener('DOMContentLoaded', () => {
 
     pollTimer = setTimeout(pollSummary, pollIntervalMs);
   }
+
+  // =========================================================================
+  // Live Countdown Timers (data-countdown-to="<ISO8601>")
+  // =========================================================================
+  const countdownNodes = document.querySelectorAll('[data-countdown-to]');
+  if (countdownNodes.length > 0) {
+    const uiLang = document.documentElement.getAttribute('lang') || 'en';
+    function formatRemaining(ms) {
+      if (ms <= 0) return null;
+      const totalSec = Math.floor(ms / 1000);
+      const days = Math.floor(totalSec / 86400);
+      const hrs = Math.floor((totalSec % 86400) / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+      const pad = (n) => String(n).padStart(2, '0');
+      if (days > 0) return `${days}d ${pad(hrs)}h ${pad(mins)}m ${pad(secs)}s`;
+      return `${pad(hrs)}h ${pad(mins)}m ${pad(secs)}s`;
+    }
+
+    function updateCountdowns() {
+      const now = Date.now();
+      countdownNodes.forEach((el) => {
+        const targetStr = el.getAttribute('data-countdown-to');
+        const targetMs = Date.parse(targetStr);
+        if (Number.isNaN(targetMs)) return;
+        const diff = targetMs - now;
+        const formatted = formatRemaining(diff);
+        if (formatted === null) {
+          const endedEn = el.getAttribute('data-ended-en') || 'Closed';
+          const endedBn = el.getAttribute('data-ended-bn') || 'সমাপ্ত';
+          el.textContent = uiLang === 'bn' ? endedBn : endedEn;
+        } else {
+          const prefixEn = el.getAttribute('data-prefix-en') || '';
+          const prefixBn = el.getAttribute('data-prefix-bn') || '';
+          const prefix = uiLang === 'bn' ? prefixBn : prefixEn;
+          el.textContent = prefix ? `${prefix} ${formatted}` : formatted;
+        }
+      });
+    }
+
+    updateCountdowns();
+    setInterval(updateCountdowns, 1000);
+  }
 });
 
 function escapeHtml(text) {
