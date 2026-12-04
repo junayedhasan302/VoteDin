@@ -8,7 +8,11 @@
     <h1 class="vd-page-title">{{ tr.users_and_roles }}</h1>
     <p class="vd-page-subtitle">Manage administrators, election managers, judges, and voter accounts.</p>
   </div>
-  <a href="{% url 'audit:system_settings' %}" class="btn btn-vd-outline btn-sm">Back to Settings</a>
+  <div class="d-flex gap-2">
+    <a href="{% url 'elections:managers_list' %}" class="btn btn-vd-outline btn-sm">Assign Managers</a>
+    <a href="{% url 'elections:judges_list' %}" class="btn btn-vd-outline btn-sm">Assign Judges</a>
+    <a href="{% url 'audit:system_settings' %}" class="btn btn-vd-outline btn-sm">Settings</a>
+  </div>
 </div>
 
 <div class="row g-4">

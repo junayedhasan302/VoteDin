@@ -10,9 +10,28 @@
   <a href="{% url 'voting:voter_election_detail' election.slug %}" class="btn btn-vd-outline btn-sm">Back to Election</a>
 </div>
 
-<div class="vd-privacy-banner mb-4">
+<div class="vd-privacy-banner mb-3">
   <i class="bi bi-shield-lock-fill text-primary fs-5"></i>
   <span>{{ tr.secret_ballot_notice }}</span>
+</div>
+
+<div class="vd-card mb-4">
+  <div class="vd-card-body py-3">
+    <div class="fw-semibold small mb-1"><i class="bi bi-info-circle text-primary me-1"></i>How to Vote</div>
+    <ol class="small text-muted-vd mb-0 ps-3">
+      <li>
+        {% if election.voting_method == 'SINGLE_CHOICE' %}
+          Choose <strong>1 candidate</strong> from the list below.
+        {% elif election.voting_method == 'MULTIPLE_CHOICE' %}
+          Select up to <strong>{{ election.max_choices }} candidate(s)</strong> from the list below.
+        {% else %}
+          Assign preference ranks starting at <strong>#1</strong> (your top choice), with no duplicate or skipped ranks.
+        {% endif %}
+      </li>
+      <li>Click <strong>Review &amp; Confirm Ballot</strong> to double-check your choice.</li>
+      <li>Click <strong>Submit Secure Ballot</strong>. Once submitted, your vote cannot be changed.</li>
+    </ol>
+  </div>
 </div>
 
 {% if not can_vote_now %}

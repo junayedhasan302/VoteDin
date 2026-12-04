@@ -5,7 +5,13 @@
 <div class="vd-page-header">
   <div>
     <h1 class="vd-page-title">{% if is_edit %}Edit Election: {{ election.title }}{% else %}{{ tr.create_election }}{% endif %}</h1>
-    <p class="vd-page-subtitle">Configure election schedule, voting method, and result visibility.</p>
+    <p class="vd-page-subtitle">
+      {% if is_edit %}
+        Update election details. Status changes are handled through the guided lifecycle buttons on the election page.
+      {% else %}
+        New elections start safely as a Draft so you can add candidates and verify eligible voters before opening voting.
+      {% endif %}
+    </p>
   </div>
   <a href="{% url 'elections:election_list' %}" class="btn btn-vd-outline btn-sm">Back to Elections</a>
 </div>
@@ -54,32 +60,75 @@
           {% if form.max_choices.errors %}<div class="text-danger small mt-1">{{ form.max_choices.errors.0 }}</div>{% endif %}
         </div>
         <div class="col-md-4">
-          <label class="form-label">Initial / Current Status</label>
-          {{ form.status }}
-          {% if form.status.help_text %}<div class="form-text">{{ form.status.help_text }}</div>{% endif %}
-        </div>
-        <div class="col-md-6">
           <label class="form-label">Result Visibility</label>
           {{ form.result_visibility }}
+          {% if form.result_visibility.help_text %}<div class="form-text">{{ form.result_visibility.help_text }}</div>{% endif %}
         </div>
+
+        {% if not is_edit %}
+        <div class="col-12">
+          <div class="p-3 rounded" style="background-color: var(--vd-bg-subtle); border: 1px solid var(--vd-border);">
+            <h2 class="h6 fw-bold mb-2">Who Can Vote? (Eligibility Preset)</h2>
+            <p class="small text-muted-vd mb-3">Choose a simple preset now. You can fine-tune advanced AND/OR rules anytime before opening.</p>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label">Eligibility Group</label>
+                {{ form.eligibility_preset }}
+              </div>
+              <div class="col-md-6 preset-field preset-INSTITUTION d-none">
+                <label class="form-label">Target Institution</label>
+                {{ form.target_institution }}
+                {% if form.target_institution.errors %}<div class="text-danger small mt-1">{{ form.target_institution.errors.0 }}</div>{% endif %}
+              </div>
+              <div class="col-md-6 preset-field preset-DEPARTMENT preset-DEPT_INTAKE d-none">
+                <label class="form-label">Target Department</label>
+                {{ form.target_department }}
+                {% if form.target_department.errors %}<div class="text-danger small mt-1">{{ form.target_department.errors.0 }}</div>{% endif %}
+              </div>
+              <div class="col-md-6 preset-field preset-DEPT_INTAKE d-none">
+                <label class="form-label">Target Intake / Batch</label>
+                {{ form.target_intake }}
+                {% if form.target_intake.errors %}<div class="text-danger small mt-1">{{ form.target_intake.errors.0 }}</div>{% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+
         <div class="col-md-6">
           <label class="form-label">Cover Image (Optional)</label>
           {{ form.cover_image }}
           {% if form.cover_image.errors %}<div class="text-danger small mt-1">{{ form.cover_image.errors.0 }}</div>{% endif %}
         </div>
-        <div class="col-12">
+        <div class="col-md-6 d-flex align-items-end pb-2">
           <div class="form-check">
             {{ form.require_verified_identity }}
-            <label class="form-check-label ms-1">Require Verified Voter Identity</label>
+            <label class="form-check-label ms-1">Require Approved / Verified Voter Identity</label>
           </div>
         </div>
       </div>
 
       <div class="mt-4 d-flex gap-2">
-        <button type="submit" class="btn btn-vd-primary">{{ tr.save }}</button>
+        <button type="submit" class="btn btn-vd-primary">{% if is_edit %}Save Changes{% else %}Create Draft Election{% endif %}</button>
         <a href="{% url 'elections:election_list' %}" class="btn btn-vd-outline">{{ tr.cancel }}</a>
       </div>
     </form>
   </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+  const presetSelect = document.getElementById('id_eligibility_preset');
+  if (!presetSelect) return;
+  function syncPresets() {
+    const val = presetSelect.value;
+    document.querySelectorAll('.preset-field').forEach(el => el.classList.add('d-none'));
+    document.querySelectorAll('.preset-' + val).forEach(el => el.classList.remove('d-none'));
+  }
+  presetSelect.addEventListener('change', syncPresets);
+  syncPresets();
+})();
+</script>
 {% endblock %}

@@ -35,9 +35,18 @@
     {% include 'partials/messages.html' %}
 
     <h1 class="h5 fw-bold mb-1">{{ tr.login }}</h1>
-    <p class="text-muted-vd mb-4" style="font-size:13px;">Access your election workspace or voter ballot portal.</p>
+    <p class="text-muted-vd mb-3" style="font-size:13px;">Access your election workspace or voter ballot portal.</p>
 
-    <form method="post" data-single-submit="true">
+    <!-- Recent Accounts (username-only localStorage; never stores passwords) -->
+    <div id="vdRecentAccountsBox" class="mb-3 d-none">
+      <div class="d-flex justify-content-between align-items-center mb-1">
+        <span class="small fw-semibold text-muted-vd">Recent Accounts</span>
+        <button type="button" id="vdClearRecentAccounts" class="btn btn-link btn-sm p-0 text-decoration-none" style="font-size:11.5px;">Clear all</button>
+      </div>
+      <div id="vdRecentAccountsList" class="d-flex flex-wrap gap-2"></div>
+    </div>
+
+    <form method="post" id="vdLoginForm" data-single-submit="true">
       {% csrf_token %}
       <div class="mb-3">
         <label class="form-label" for="{{ form.username.id_for_label }}">Username or Email</label>

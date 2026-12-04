@@ -1,0 +1,71 @@
+{% extends 'layouts/admin_base.html' %}
+{% block title %}Publish Results — {{ election.title }}{% endblock %}
+
+{% block content %}
+<div class="vd-page-header">
+  <div>
+    <h1 class="vd-page-title">Result Preview &amp; Publication</h1>
+    <p class="vd-page-subtitle">Verify totals and ballot reconciliation before publishing official results for <strong>{{ election.title }}</strong>.</p>
+  </div>
+  <a href="{% url 'elections:election_detail' election.pk %}" class="btn btn-vd-outline btn-sm">Back to Election</a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="vd-stat-card"><div><div class="vd-stat-label">Eligible Voters</div><div class="vd-stat-value">{{ result_data.eligible_voters }}</div></div><div class="vd-stat-icon"><i class="bi bi-people"></i></div></div>
+  </div>
+  <div class="col-md-3">
+    <div class="vd-stat-card"><div><div class="vd-stat-label">Participation Records</div><div class="vd-stat-value">{{ result_data.participation_count }}</div></div><div class="vd-stat-icon"><i class="bi bi-person-check"></i></div></div>
+  </div>
+  <div class="col-md-3">
+    <div class="vd-stat-card"><div><div class="vd-stat-label">Anonymous Ballots</div><div class="vd-stat-value">{{ result_data.total_ballots }}</div></div><div class="vd-stat-icon"><i class="bi bi-box-seam"></i></div></div>
+  </div>
+  <div class="col-md-3">
+    <div class="vd-stat-card">
+      <div>
+        <div class="vd-stat-label">Reconciliation</div>
+        <div class="fw-bold mt-1 {% if reconciled %}text-success{% else %}text-danger{% endif %}">
+          {% if reconciled %}Matched (100%){% else %}Mismatch Detected{% endif %}
+        </div>
+      </div>
+      <div class="vd-stat-icon"><i class="bi bi-shield-check"></i></div>
+    </div>
+  </div>
+</div>
+
+<div class="vd-card mb-4">
+  <div class="vd-card-header"><h2 class="vd-card-title">Candidate-Wise Tally Preview</h2></div>
+  <div class="table-responsive">
+    <table class="vd-table">
+      <thead>
+        <tr><th>#</th><th>Candidate</th><th>Symbol</th><th class="text-end">Votes</th><th class="text-end">Share</th></tr>
+      </thead>
+      <tbody>
+        {% for row in result_data.candidate_results %}
+        <tr>
+          <td class="fw-bold">{{ forloop.counter }}</td>
+          <td class="fw-semibold">{{ row.full_name }}</td>
+          <td><span class="vd-badge badge-status-upcoming">{{ row.symbol }}</span></td>
+          <td class="text-end fw-bold">{{ row.votes }}</td>
+          <td class="text-end">{{ row.percentage }}%</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="vd-card">
+  <div class="vd-card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div class="small text-muted-vd">
+      Once published, all eligible voters will be able to view these official results. Published results are recorded in the Activity Log.
+    </div>
+    {% if reconciled %}
+    <form method="post">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-vd-primary"><i class="bi bi-megaphone me-1"></i>Confirm &amp; Publish Official Results</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

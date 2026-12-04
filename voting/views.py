@@ -46,15 +46,23 @@ def voter_dashboard_view(request):
     all_cards = _build_voter_election_cards(user, public_elections)
     active_cards = [c for c in all_cards if c['effective_status'] == Election.ElectionStatus.ACTIVE]
     eligible_active_cards = [c for c in active_cards if c['eligibility'].is_eligible]
-    upcoming_cards = [c for c in all_cards if c['effective_status'] == Election.ElectionStatus.UPCOMING]
+    other_active_cards = [c for c in active_cards if not c['eligibility'].is_eligible]
+    upcoming_cards = [
+        c for c in all_cards
+        if c['effective_status'] == Election.ElectionStatus.UPCOMING and c['eligibility'].is_eligible
+    ]
+    published_results_count = sum(1 for c in all_cards if c['can_view_results'])
     participations = BallotParticipation.objects.filter(voter=user).select_related('election')[:5]
 
     return render(request, 'voter_panel/dashboard.html', {
         'active_nav': 'dashboard',
         'profile': profile,
+        'eligible_active_cards': eligible_active_cards,
+        'other_active_cards': other_active_cards,
         'active_cards': active_cards,
         'eligible_active_count': len(eligible_active_cards),
         'upcoming_count': len(upcoming_cards),
+        'published_results_count': published_results_count,
         'participations_count': BallotParticipation.objects.filter(voter=user).count(),
         'recent_participations': participations,
         'upcoming_cards': upcoming_cards[:4],

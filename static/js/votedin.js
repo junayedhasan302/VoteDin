@@ -1,7 +1,11 @@
 /**
  * VoteDin — Client-side interactive helpers
- * Handles sidebar toggle, double-submit prevention, ballot review confirmation,
- * and multiple-choice limit enforcement (always re-validated on backend).
+ * Handles:
+ *  - Mobile sidebar toggle
+ *  - Double-submit prevention
+ *  - Secure Recent Accounts (username-only localStorage; NEVER stores passwords)
+ *  - Ballot selection & confirmation modal
+ *  - Lightweight 30-second live polling with visibility pause and error backoff
  */
 document.addEventListener('DOMContentLoaded', () => {
   // Mobile sidebar toggle
@@ -19,14 +23,115 @@ document.addEventListener('DOMContentLoaded', () => {
       const btn = form.querySelector('button[type="submit"]');
       if (btn && !btn.disabled) {
         btn.disabled = true;
-        const original = btn.innerHTML;
-        btn.dataset.originalHtml = original;
+        btn.dataset.originalHtml = btn.innerHTML;
         btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Processing...';
       }
     });
   });
 
+  // =========================================================================
+  // Recent Accounts (Username/Email only; NEVER stores passwords or hashes)
+  // =========================================================================
+  const RECENT_KEY = 'votedin_recent_accounts_v1';
+  const loginForm = document.getElementById('vdLoginForm');
+  const recentBox = document.getElementById('vdRecentAccountsBox');
+  const recentList = document.getElementById('vdRecentAccountsList');
+  const clearBtn = document.getElementById('vdClearRecentAccounts');
+
+  function loadRecentAccounts() {
+    try {
+      const raw = localStorage.getItem(RECENT_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.filter((x) => x && typeof x.identifier === 'string') : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveRecentAccounts(items) {
+    try {
+      localStorage.setItem(RECENT_KEY, JSON.stringify(items.slice(0, 6)));
+    } catch {
+      // Ignore storage quota / private-mode errors
+    }
+  }
+
+  function renderRecentAccounts() {
+    if (!recentBox || !recentList) return;
+    const items = loadRecentAccounts();
+    recentList.innerHTML = '';
+    if (!items.length) {
+      recentBox.classList.add('d-none');
+      return;
+    }
+    recentBox.classList.remove('d-none');
+
+    const usernameInput = loginForm?.querySelector('input[name="username"]');
+    const passwordInput = loginForm?.querySelector('input[name="password"]');
+
+    items.forEach((item) => {
+      const chip = document.createElement('div');
+      chip.className = 'btn-group btn-group-sm';
+
+      const selectBtn = document.createElement('button');
+      selectBtn.type = 'button';
+      selectBtn.className = 'btn btn-vd-outline py-1 px-2';
+      selectBtn.style.fontSize = '12px';
+      selectBtn.textContent = item.identifier;
+      selectBtn.title = 'Click to fill username and enter password';
+      selectBtn.addEventListener('click', () => {
+        if (usernameInput) {
+          usernameInput.value = item.identifier;
+          usernameInput.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        if (passwordInput) {
+          passwordInput.value = '';
+          passwordInput.focus();
+        }
+      });
+
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.className = 'btn btn-vd-outline py-1 px-2';
+      removeBtn.style.fontSize = '12px';
+      removeBtn.setAttribute('aria-label', `Remove ${item.identifier}`);
+      removeBtn.innerHTML = '&times;';
+      removeBtn.addEventListener('click', () => {
+        const updated = loadRecentAccounts().filter((x) => x.identifier !== item.identifier);
+        saveRecentAccounts(updated);
+        renderRecentAccounts();
+      });
+
+      chip.appendChild(selectBtn);
+      chip.appendChild(removeBtn);
+      recentList.appendChild(chip);
+    });
+  }
+
+  if (loginForm) {
+    renderRecentAccounts();
+    loginForm.addEventListener('submit', () => {
+      const usernameInput = loginForm.querySelector('input[name="username"]');
+      const ident = (usernameInput?.value || '').trim();
+      if (ident) {
+        const existing = loadRecentAccounts().filter((x) => x.identifier.toLowerCase() !== ident.toLowerCase());
+        existing.unshift({ identifier: ident, lastUsedAt: new Date().toISOString() });
+        saveRecentAccounts(existing);
+      }
+    });
+    clearBtn?.addEventListener('click', () => {
+      try {
+        localStorage.removeItem(RECENT_KEY);
+      } catch {
+        // ignore
+      }
+      renderRecentAccounts();
+    });
+  }
+
+  // =========================================================================
   // Single & Multiple choice visual selection highlighting
+  // =========================================================================
   document.querySelectorAll('.vd-ballot-input').forEach((input) => {
     input.addEventListener('change', () => {
       const form = input.closest('form');
@@ -83,7 +188,6 @@ document.addEventListener('DOMContentLoaded', () => {
           }
         });
         ranked.sort((a, b) => a.rank - b.rank);
-        // Validate unique consecutive ranks client-side before opening modal
         const ranks = ranked.map((r) => r.rank);
         const uniqueRanks = new Set(ranks);
         if (ranks.length === 0) {
@@ -130,6 +234,57 @@ document.addEventListener('DOMContentLoaded', () => {
         ballotForm.submit();
       });
     }
+  }
+
+  // =========================================================================
+  // Lightweight Live Polling (30s interval, visibility-aware, error backoff)
+  // =========================================================================
+  const metricNodes = document.querySelectorAll('[data-live-metric]');
+  const unreadBadge = document.getElementById('vdUnreadBadge');
+  if (metricNodes.length > 0 || unreadBadge) {
+    let pollIntervalMs = 30000;
+    let pollTimer = null;
+
+    async function pollSummary() {
+      if (document.hidden) {
+        pollTimer = setTimeout(pollSummary, pollIntervalMs);
+        return;
+      }
+      try {
+        const resp = await fetch('/live/summary/', {
+          headers: { 'X-Requested-With': 'XMLHttpRequest' },
+          credentials: 'same-origin',
+        });
+        if (resp.status === 401) {
+          window.location.href = '/accounts/login/';
+          return;
+        }
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const data = await resp.json();
+
+        metricNodes.forEach((el) => {
+          const key = el.getAttribute('data-live-metric');
+          if (key && Object.prototype.hasOwnProperty.call(data, key) && data[key] !== undefined) {
+            el.textContent = String(data[key]);
+          }
+        });
+        if (unreadBadge && typeof data.unread_notifications === 'number') {
+          if (data.unread_notifications > 0) {
+            unreadBadge.textContent = String(data.unread_notifications);
+            unreadBadge.classList.remove('d-none');
+          } else {
+            unreadBadge.classList.add('d-none');
+          }
+        }
+        pollIntervalMs = 30000;
+      } catch {
+        // Exponential backoff up to 2 minutes on transient LAN disconnects
+        pollIntervalMs = Math.min(pollIntervalMs * 2, 120000);
+      }
+      pollTimer = setTimeout(pollSummary, pollIntervalMs);
+    }
+
+    pollTimer = setTimeout(pollSummary, pollIntervalMs);
   }
 });
 

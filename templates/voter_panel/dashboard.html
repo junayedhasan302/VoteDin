@@ -13,8 +13,8 @@
       {% if profile.student_id %} &middot; ID: {{ profile.student_id }}{% endif %}
     </p>
   </div>
-  <span class="vd-badge {{ profile.identity_verification_status|status_badge }}">
-    <i class="bi bi-patch-check"></i>{{ tr.verification_status }}: {{ profile.get_identity_verification_status_display }}
+  <span class="vd-badge {{ profile|voter_status_badge }}">
+    <i class="bi bi-patch-check"></i>Account Status: {{ profile|voter_status_label }}
   </span>
 </div>
 
@@ -22,81 +22,74 @@
 <div class="vd-privacy-banner mb-4">
   <i class="bi bi-exclamation-circle text-warning fs-5"></i>
   <div>
-    <strong>Identity Verification {{ profile.get_identity_verification_status_display }}:</strong>
+    <strong>Status: {{ profile|voter_status_label }}</strong> &mdash;
     {% if profile.identity_verification_status == 'PENDING' %}
-      Your verification request is currently under review by an administrator.
+      Your account is waiting for administrator approval. You will be able to vote as soon as it is approved.
     {% elif profile.identity_verification_status == 'REJECTED' %}
-      Verification rejected ({{ profile.rejection_reason|default:"review details" }}). Please update your profile and resubmit.
+      Your verification was not approved ({{ profile.rejection_reason|default:"please check your details" }}). Update your profile and submit again.
     {% else %}
-      Complete your academic profile and submit for verification to participate in restricted elections.
+      Complete your Student ID and academic details in your Profile to request voting approval.
     {% endif %}
   </div>
   <a href="{% url 'voting:voter_profile' %}" class="btn btn-vd-primary btn-sm ms-auto text-nowrap">Open Profile</a>
 </div>
 {% endif %}
 
-<!-- KPI Summary -->
+<!-- Simple Voter Summary -->
 <div class="row g-3 mb-4">
   <div class="col-md-4">
     <div class="vd-stat-card">
-      <div><div class="vd-stat-label">Eligible Active Elections</div><div class="vd-stat-value text-success">{{ eligible_active_count }}</div></div>
+      <div><div class="vd-stat-label">Open Elections for You</div><div class="vd-stat-value text-success" data-live-metric="eligible_open_elections">{{ eligible_active_count }}</div></div>
       <div class="vd-stat-icon"><i class="bi bi-ballot"></i></div>
     </div>
   </div>
   <div class="col-md-4">
     <div class="vd-stat-card">
-      <div><div class="vd-stat-label">{{ tr.upcoming_elections }}</div><div class="vd-stat-value">{{ upcoming_count }}</div></div>
-      <div class="vd-stat-icon"><i class="bi bi-calendar-event"></i></div>
+      <div><div class="vd-stat-label">Votes Submitted</div><div class="vd-stat-value" data-live-metric="participations_count">{{ participations_count }}</div></div>
+      <div class="vd-stat-icon"><i class="bi bi-check2-circle"></i></div>
     </div>
   </div>
   <div class="col-md-4">
     <div class="vd-stat-card">
-      <div><div class="vd-stat-label">Elections Participated</div><div class="vd-stat-value">{{ participations_count }}</div></div>
-      <div class="vd-stat-icon"><i class="bi bi-check2-circle"></i></div>
+      <div><div class="vd-stat-label">Published Results</div><div class="vd-stat-value" data-live-metric="published_results_count">{{ published_results_count }}</div></div>
+      <div class="vd-stat-icon"><i class="bi bi-bar-chart"></i></div>
     </div>
   </div>
 </div>
 
-<!-- Active Elections -->
+<!-- Eligible Active Elections -->
 <div class="d-flex justify-content-between align-items-center mb-3">
-  <h2 class="h6 fw-bold mb-0">{{ tr.available_elections }}</h2>
+  <h2 class="h6 fw-bold mb-0">Elections You Can Vote In</h2>
   <a href="{% url 'voting:voter_available_elections' %}" class="small">View All &rarr;</a>
 </div>
 
 <div class="row g-3 mb-4">
-  {% for card in active_cards %}
+  {% for card in eligible_active_cards %}
   <div class="col-md-6">
     <div class="vd-card h-100 d-flex flex-column">
       <div class="vd-card-body flex-grow-1">
         <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
           <div>
-            <span class="vd-badge badge-status-active mb-1">{{ card.election.effective_status_display }}</span>
+            <span class="vd-badge badge-status-active mb-1">Open Now</span>
             <span class="vd-badge badge-status-completed mb-1">{{ card.election.get_election_type_display }}</span>
           </div>
           {% if card.has_voted %}
             <span class="vd-badge badge-status-upcoming"><i class="bi bi-check2-all"></i>{{ tr.already_voted }}</span>
-          {% elif card.eligibility.is_eligible %}
-            <span class="vd-badge badge-status-active"><i class="bi bi-check-circle"></i>{{ tr.eligible }}</span>
           {% else %}
-            <span class="vd-badge badge-status-cancelled"><i class="bi bi-x-circle"></i>{{ tr.ineligible }}</span>
+            <span class="vd-badge badge-status-active"><i class="bi bi-check-circle"></i>{{ tr.eligible }}</span>
           {% endif %}
         </div>
 
         <h3 class="h6 fw-bold mb-1">{{ card.election.title }}</h3>
         <p class="text-muted-vd small mb-3">{{ card.election.description|truncatechars:120 }}</p>
 
-        <div class="small text-muted-vd mb-2">
-          <i class="bi bi-clock me-1"></i>Ends: {{ card.election.end_time|date:"M d, Y H:i" }} &middot;
-          <i class="bi bi-people ms-1 me-1"></i>{{ card.candidate_count }} Candidates &middot;
-          {{ card.election.get_voting_method_display }}
+        <div class="small text-muted-vd">
+          <i class="bi bi-clock me-1"></i>Closes: {{ card.election.end_time|date:"M d, Y H:i" }} &middot;
+          <i class="bi bi-people ms-1 me-1"></i>{{ card.candidate_count }} Candidates
         </div>
-
-        {% if not card.eligibility.is_eligible %}
-        <div class="small text-danger mt-2"><i class="bi bi-info-circle me-1"></i>{{ card.eligibility.summary }}</div>
-        {% endif %}
       </div>
       <div class="px-3 py-2 border-top d-flex justify-content-between align-items-center" style="border-color: var(--vd-border) !important;">
-        <a href="{% url 'voting:voter_election_detail' card.election.slug %}" class="small">View Candidates</a>
+        <a href="{% url 'voting:voter_election_detail' card.election.slug %}" class="small">Election Details</a>
         {% if card.can_vote_now %}
         <a href="{% url 'voting:voter_cast_vote' card.election.slug %}" class="btn btn-vd-primary btn-sm py-1 px-3">{{ tr.cast_vote }}</a>
         {% elif card.can_view_results %}
@@ -109,22 +102,65 @@
   <div class="col-12">
     <div class="vd-card vd-empty-state">
       <i class="bi bi-ballot"></i>
-      No active elections at the moment. Check Upcoming Elections for scheduled polls.
+      <div class="fw-semibold mb-1">No open elections available for your account right now.</div>
+      <div class="small">When an election opens for your group, it will appear here automatically.</div>
     </div>
   </div>
   {% endfor %}
 </div>
 
+{% if upcoming_cards %}
+<h2 class="h6 fw-bold mb-3">Coming Soon for You</h2>
+<div class="row g-3 mb-4">
+  {% for card in upcoming_cards %}
+  <div class="col-md-6">
+    <div class="vd-card">
+      <div class="vd-card-body d-flex justify-content-between align-items-center gap-2">
+        <div>
+          <span class="vd-badge badge-status-upcoming mb-1">Opens {{ card.election.start_time|date:"M d, H:i" }}</span>
+          <div class="fw-semibold">{{ card.election.title }}</div>
+        </div>
+        <a href="{% url 'voting:voter_election_detail' card.election.slug %}" class="btn btn-vd-outline btn-sm">Preview</a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if other_active_cards %}
+<details class="mb-4">
+  <summary class="small text-muted-vd" style="cursor:pointer;">
+    Other campus elections not open to your account ({{ other_active_cards|length }})
+  </summary>
+  <div class="row g-3 mt-2">
+    {% for card in other_active_cards %}
+    <div class="col-md-6">
+      <div class="vd-card">
+        <div class="vd-card-body">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="fw-semibold small">{{ card.election.title }}</span>
+            <span class="vd-badge badge-status-cancelled">{{ tr.ineligible }}</span>
+          </div>
+          <div class="small text-muted-vd">{{ card.eligibility.summary }}</div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</details>
+{% endif %}
+
 {% if recent_participations %}
 <div class="vd-card">
   <div class="vd-card-header">
-    <h2 class="vd-card-title">Recent Participation Receipts</h2>
-    <a href="{% url 'voting:voter_participation' %}" class="small">Full History &rarr;</a>
+    <h2 class="vd-card-title">Your Recent Vote Receipts</h2>
+    <a href="{% url 'voting:voter_participation' %}" class="small">View All &rarr;</a>
   </div>
   <div class="table-responsive">
     <table class="vd-table">
       <thead>
-        <tr><th>Election</th><th>Voted At</th><th>Confirmation Receipt</th></tr>
+        <tr><th>Election</th><th>Voted At</th><th>Confirmation Code</th></tr>
       </thead>
       <tbody>
         {% for p in recent_participations %}

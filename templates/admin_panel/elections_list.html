@@ -94,8 +94,12 @@
         {% empty %}
         <tr>
           <td colspan="8" class="vd-empty-state">
-            <i class="bi bi-inbox"></i>
-            {{ tr.no_records }}
+            <i class="bi bi-calendar2-plus"></i>
+            <div class="fw-semibold mb-1">No elections created yet.</div>
+            <div class="small mb-3">Create your first election to get started.</div>
+            {% if request.user.is_admin_role %}
+            <a href="{% url 'elections:election_create' %}" class="btn btn-vd-primary btn-sm">{{ tr.create_election }}</a>
+            {% endif %}
           </td>
         </tr>
         {% endfor %}

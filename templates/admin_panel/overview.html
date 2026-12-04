@@ -20,60 +20,85 @@
   {% endif %}
 </div>
 
-<!-- KPI Widgets -->
-<div class="row g-3 mb-4">
-  <div class="col-6 col-xl-2">
+<!-- Election Lifecycle & Participation KPIs -->
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-3">
     <div class="vd-stat-card">
       <div>
         <div class="vd-stat-label">{{ tr.total_elections }}</div>
-        <div class="vd-stat-value">{{ total_elections }}</div>
+        <div class="vd-stat-value" data-live-metric="total_elections">{{ total_elections }}</div>
       </div>
       <div class="vd-stat-icon"><i class="bi bi-calendar2-check"></i></div>
     </div>
   </div>
-  <div class="col-6 col-xl-2">
+  <div class="col-6 col-md-3">
+    <div class="vd-stat-card">
+      <div>
+        <div class="vd-stat-label">Draft Elections</div>
+        <div class="vd-stat-value" data-live-metric="draft_elections">{{ draft_elections }}</div>
+      </div>
+      <div class="vd-stat-icon"><i class="bi bi-file-earmark-text"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
     <div class="vd-stat-card">
       <div>
         <div class="vd-stat-label">{{ tr.active_elections }}</div>
-        <div class="vd-stat-value text-success">{{ active_elections }}</div>
+        <div class="vd-stat-value text-success" data-live-metric="active_elections">{{ active_elections }}</div>
       </div>
       <div class="vd-stat-icon"><i class="bi bi-broadcast"></i></div>
     </div>
   </div>
-  <div class="col-6 col-xl-2">
+  <div class="col-6 col-md-3">
+    <div class="vd-stat-card">
+      <div>
+        <div class="vd-stat-label">Completed Elections</div>
+        <div class="vd-stat-value" data-live-metric="completed_elections">{{ completed_elections }}</div>
+      </div>
+      <div class="vd-stat-icon"><i class="bi bi-flag"></i></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
     <div class="vd-stat-card">
       <div>
         <div class="vd-stat-label">{{ tr.registered_voters }}</div>
-        <div class="vd-stat-value">{{ total_voters }}</div>
+        <div class="vd-stat-value" data-live-metric="registered_voters">{{ total_voters }}</div>
       </div>
       <div class="vd-stat-icon"><i class="bi bi-people"></i></div>
     </div>
   </div>
-  <div class="col-6 col-xl-2">
+  <div class="col-6 col-md-3">
     <div class="vd-stat-card">
       <div>
-        <div class="vd-stat-label">{{ tr.verified_voters }}</div>
-        <div class="vd-stat-value">{{ verified_voters }}</div>
+        <div class="vd-stat-label">Approved Voters</div>
+        <div class="vd-stat-value text-success" data-live-metric="approved_voters">{{ approved_voters }}</div>
       </div>
       <div class="vd-stat-icon"><i class="bi bi-patch-check"></i></div>
     </div>
   </div>
-  <div class="col-6 col-xl-2">
+  <div class="col-6 col-md-3">
     <div class="vd-stat-card">
       <div>
-        <div class="vd-stat-label">{{ tr.total_votes }}</div>
-        <div class="vd-stat-value">{{ total_votes }}</div>
-      </div>
-      <div class="vd-stat-icon"><i class="bi bi-box-seam"></i></div>
-    </div>
-  </div>
-  <div class="col-6 col-xl-2">
-    <div class="vd-stat-card">
-      <div>
-        <div class="vd-stat-label">{{ tr.pending_verifications }}</div>
-        <div class="vd-stat-value {% if pending_verifications_count %}text-warning{% endif %}">{{ pending_verifications_count }}</div>
+        <div class="vd-stat-label">Pending Approvals</div>
+        <div class="vd-stat-value {% if pending_verifications_count %}text-warning{% endif %}" data-live-metric="pending_approvals">{{ pending_verifications_count }}</div>
       </div>
       <div class="vd-stat-icon"><i class="bi bi-hourglass-split"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="vd-stat-card">
+      <div>
+        <div class="vd-stat-label">Candidates / Votes Cast</div>
+        <div class="vd-stat-value" style="font-size:22px;">
+          <span data-live-metric="total_candidates">{{ total_candidates }}</span>
+          <span class="text-muted-vd fs-6 fw-normal">/</span>
+          <span data-live-metric="votes_cast" class="text-primary">{{ total_votes }}</span>
+        </div>
+      </div>
+      <div class="vd-stat-icon"><i class="bi bi-box-seam"></i></div>
     </div>
   </div>
 </div>
@@ -83,7 +108,7 @@
   <div class="col-lg-7">
     <div class="vd-card h-100">
       <div class="vd-card-header">
-        <h2 class="vd-card-title">Election Participation Overview</h2>
+        <h2 class="vd-card-title">Election Turnout Overview</h2>
         <a href="{% url 'results:admin_results_overview' %}" class="small">View Results &rarr;</a>
       </div>
       <div class="vd-card-body">
@@ -94,11 +119,11 @@
     </div>
   </div>
 
-  <!-- Pending Verifications -->
+  <!-- Pending Voter Approvals -->
   <div class="col-lg-5">
     <div class="vd-card h-100">
       <div class="vd-card-header">
-        <h2 class="vd-card-title">{{ tr.pending_verifications }}</h2>
+        <h2 class="vd-card-title">Pending Voter Approvals</h2>
         {% if request.user.is_admin_role %}
         <a href="{% url 'voters:voter_list' %}?verification=PENDING" class="small">Review All &rarr;</a>
         {% endif %}
@@ -112,9 +137,13 @@
                 <div class="fw-semibold">{{ vp.user.display_name }}</div>
                 <div class="text-muted-vd small">{{ vp.student_id|default:vp.user.username }} &middot; {{ vp.department.code|default:"-" }}</div>
               </td>
-              <td class="text-end">
+              <td class="text-end text-nowrap">
                 {% if request.user.is_admin_role %}
-                <a href="{% url 'voters:voter_detail' vp.pk %}" class="btn btn-vd-outline btn-sm py-1 px-2">Review</a>
+                <form method="post" action="{% url 'voters:voter_verify_action' vp.pk %}" class="d-inline">
+                  {% csrf_token %}<input type="hidden" name="decision" value="approve"><input type="hidden" name="next" value="list">
+                  <button type="submit" class="btn btn-success btn-sm py-1 px-2">Approve</button>
+                </form>
+                <a href="{% url 'voters:voter_detail' vp.pk %}" class="btn btn-vd-outline btn-sm py-1 px-2">Inspect</a>
                 {% endif %}
               </td>
             </tr>
@@ -122,7 +151,7 @@
             <tr>
               <td class="vd-empty-state py-4">
                 <i class="bi bi-check2-circle"></i>
-                No pending voter verifications.
+                <div>No pending voter approvals right now.</div>
               </td>
             </tr>
             {% endfor %}
@@ -133,8 +162,8 @@
   </div>
 
   <!-- Recent Elections -->
-  <div class="col-12">
-    <div class="vd-card">
+  <div class="col-lg-7">
+    <div class="vd-card h-100">
       <div class="vd-card-header">
         <h2 class="vd-card-title">{{ tr.recent_elections }}</h2>
         <a href="{% url 'elections:election_list' %}" class="small">All Elections &rarr;</a>
@@ -144,12 +173,9 @@
           <thead>
             <tr>
               <th>Election</th>
-              <th>Type</th>
-              <th>Method</th>
-              <th>Schedule</th>
               <th>Status</th>
               <th class="text-end">Candidates</th>
-              <th class="text-end">Ballots</th>
+              <th class="text-end">Votes</th>
               <th class="text-end">{{ tr.actions }}</th>
             </tr>
           </thead>
@@ -158,29 +184,54 @@
             <tr>
               <td>
                 <a href="{% url 'elections:election_detail' elec.pk %}" class="fw-semibold">{{ elec.title }}</a>
-              </td>
-              <td class="text-muted-vd">{{ elec.get_election_type_display }}</td>
-              <td class="text-muted-vd">{{ elec.get_voting_method_display }}</td>
-              <td class="small text-muted-vd">
-                {{ elec.start_time|date:"M d, H:i" }} &ndash; {{ elec.end_time|date:"M d, H:i" }}
+                <div class="small text-muted-vd">{{ elec.get_election_type_display }} &middot; {{ elec.get_voting_method_display }}</div>
               </td>
               <td><span class="vd-badge {{ elec.effective_status|status_badge }}">{{ elec.effective_status_display }}</span></td>
               <td class="text-end">{{ elec.candidate_count }}</td>
               <td class="text-end fw-semibold">{{ elec.ballot_count }}</td>
               <td class="text-end">
-                <a href="{% url 'elections:election_detail' elec.pk %}" class="btn btn-vd-outline btn-sm py-1 px-2">Open</a>
+                <a href="{% url 'elections:election_detail' elec.pk %}" class="btn btn-vd-outline btn-sm py-1 px-2">Manage</a>
               </td>
             </tr>
             {% empty %}
             <tr>
-              <td colspan="8" class="vd-empty-state">
-                <i class="bi bi-calendar2-x"></i>
-                No elections found yet.
+              <td colspan="5" class="vd-empty-state">
+                <i class="bi bi-calendar2-plus"></i>
+                <div class="fw-semibold mb-1">No elections created yet.</div>
+                <div class="small mb-3">Create your first election to get started.</div>
+                {% if request.user.is_admin_role %}
+                <a href="{% url 'elections:election_create' %}" class="btn btn-vd-primary btn-sm">{{ tr.create_election }}</a>
+                {% endif %}
               </td>
             </tr>
             {% endfor %}
           </tbody>
         </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Administrative Activities -->
+  <div class="col-lg-5">
+    <div class="vd-card h-100">
+      <div class="vd-card-header">
+        <h2 class="vd-card-title">Recent Activity</h2>
+        {% if request.user.is_super_admin %}
+        <a href="{% url 'audit:audit_logs' %}" class="small">Full Logs &rarr;</a>
+        {% endif %}
+      </div>
+      <div class="list-group list-group-flush">
+        {% for log in recent_activities %}
+        <div class="list-group-item bg-transparent text-reset border-secondary-subtle py-2 px-3">
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="fw-semibold small">{{ log.actor_username|default:"system" }}</span>
+            <span class="text-muted-vd" style="font-size:11px;">{{ log.created_at|date:"M d, H:i" }}</span>
+          </div>
+          <div class="small text-muted-vd">{{ log.summary|truncatechars:95 }}</div>
+        </div>
+        {% empty %}
+        <div class="vd-empty-state py-4"><i class="bi bi-journal-text"></i>No recent activity recorded.</div>
+        {% endfor %}
       </div>
     </div>
   </div>
@@ -205,7 +256,7 @@
       labels: labels.length ? labels : ['No Elections'],
       datasets: [
         { label: 'Eligible Voters', data: eligible.length ? eligible : [0], backgroundColor: 'rgba(22, 75, 155, 0.55)', borderColor: '#164B9B', borderWidth: 1, borderRadius: 4 },
-        { label: 'Ballots Cast', data: votes.length ? votes : [0], backgroundColor: 'rgba(59, 130, 246, 0.85)', borderColor: '#3B82F6', borderWidth: 1, borderRadius: 4 }
+        { label: 'Votes Cast', data: votes.length ? votes : [0], backgroundColor: 'rgba(59, 130, 246, 0.85)', borderColor: '#3B82F6', borderWidth: 1, borderRadius: 4 }
       ]
     },
     options: {

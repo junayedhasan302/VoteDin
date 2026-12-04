@@ -1,0 +1,117 @@
+{% extends 'layouts/admin_base.html' %}
+{% block title %}{{ tr.database_backup }}{% endblock %}
+
+{% block content %}
+<div class="vd-page-header">
+  <div>
+    <h1 class="vd-page-title">{{ tr.database_backup }}</h1>
+    <p class="vd-page-subtitle">Inspect active database status, verify SQLite integrity, and create safe backups.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <form method="post">
+      {% csrf_token %}<input type="hidden" name="action" value="check_integrity">
+      <button type="submit" class="btn btn-vd-outline btn-sm"><i class="bi bi-shield-check me-1"></i>Run Integrity Check</button>
+    </form>
+    <form method="post" action="{% url 'audit:create_backup' %}">
+      {% csrf_token %}<input type="hidden" name="next" value="database">
+      <button type="submit" class="btn btn-vd-primary btn-sm"><i class="bi bi-database-down me-1"></i>{{ tr.create_backup }}</button>
+    </form>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="vd-stat-card"><div><div class="vd-stat-label">Active Mode</div><div class="vd-stat-value" style="font-size:18px;">{{ active_db_label }}</div></div><div class="vd-stat-icon"><i class="bi bi-database"></i></div></div>
+  </div>
+  <div class="col-md-3">
+    <div class="vd-stat-card"><div><div class="vd-stat-label">Database Status</div><div class="vd-stat-value text-success" style="font-size:18px;">{% if db_exists %}Connected{% else %}Missing{% endif %}</div></div><div class="vd-stat-icon"><i class="bi bi-check-circle"></i></div></div>
+  </div>
+  <div class="col-md-3">
+    <div class="vd-stat-card"><div><div class="vd-stat-label">File Size</div><div class="vd-stat-value" style="font-size:18px;">{{ db_size_bytes|filesizeformat }}</div></div><div class="vd-stat-icon"><i class="bi bi-hdd"></i></div></div>
+  </div>
+  <div class="col-md-3">
+    <div class="vd-stat-card">
+      <div>
+        <div class="vd-stat-label">Ballot Reconciliation</div>
+        <div class="vd-stat-value {% if reconciled %}text-success{% else %}text-danger{% endif %}" style="font-size:18px;">
+          {{ participation_count }} / {{ ballot_count }}
+        </div>
+      </div>
+      <div class="vd-stat-icon"><i class="bi bi-lock"></i></div>
+    </div>
+  </div>
+</div>
+
+<div class="vd-card mb-4">
+  <div class="vd-card-body py-3 small">
+    <div><strong>Active Database Location:</strong> <code>{{ db_location }}</code> ({{ db_engine|upper }})</div>
+    <div class="mt-1"><strong>Backup Storage Directory:</strong> <code>{{ backup_dir }}</code> (kept outside public static/media folders)</div>
+    {% if integrity_msg %}
+    <div class="mt-2"><strong>Last Integrity Check:</strong> <span class="{% if integrity_ok %}text-success{% else %}text-danger{% endif %} fw-semibold">{{ integrity_msg }}</span></div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="vd-card mb-4">
+      <div class="vd-card-header"><h2 class="vd-card-title">Database Tables &amp; Row Counts</h2></div>
+      <div class="table-responsive">
+        <table class="vd-table">
+          <thead><tr><th>Table / Entity</th><th class="text-end">Rows</th></tr></thead>
+          <tbody>
+            {% for label, cnt, desc in table_counts %}
+            <tr>
+              <td>
+                <div class="fw-semibold small">{{ label }}</div>
+                <div class="text-muted-vd" style="font-size:11px;">{{ desc }}</div>
+              </td>
+              <td class="text-end fw-bold">{{ cnt }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="vd-card mb-4">
+      <div class="vd-card-header"><h2 class="vd-card-title">Backup History</h2></div>
+      <div class="table-responsive">
+        <table class="vd-table">
+          <thead><tr><th>Filename</th><th>Type</th><th>Size</th><th>Integrity</th><th>Created</th></tr></thead>
+          <tbody>
+            {% for b in backups %}
+            <tr>
+              <td>
+                <div class="fw-semibold small">{{ b.filename }}</div>
+                <div class="text-muted-vd" style="font-size:11px;">SHA-256: <code>{{ b.sha256_checksum|slice:":16" }}…</code></div>
+              </td>
+              <td><span class="vd-badge badge-status-upcoming">{{ b.backup_type }}</span></td>
+              <td class="small">{{ b.file_size_bytes|filesizeformat }}</td>
+              <td>
+                {% if b.is_valid %}<span class="vd-badge badge-status-active">Valid</span>
+                {% else %}<span class="vd-badge badge-status-cancelled">Invalid</span>{% endif %}
+              </td>
+              <td class="small text-muted-vd">{{ b.created_at|date:"Y-m-d H:i" }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="vd-empty-state py-4"><i class="bi bi-database"></i>No backups created yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="vd-card">
+      <div class="vd-card-header"><h2 class="vd-card-title">Safe Restore &amp; External Inspection (DB Browser for SQLite)</h2></div>
+      <div class="vd-card-body small text-muted-vd">
+        <p class="mb-2"><strong>Safe CLI Restore:</strong> Stop the Waitress server, then run:</p>
+        <pre class="p-2 rounded mb-3" style="background:var(--vd-bg-subtle);border:1px solid var(--vd-border);">.\.venv\Scripts\python.exe manage.py restore_db &lt;backup_filename.sqlite3&gt;</pre>
+        <p class="mb-1"><strong>Inspecting with DB Browser for SQLite:</strong> Open a <em>backup copy</em> (never edit the live <code>db.sqlite3</code> while the server is running). Password hashes are PBKDF2-encrypted and <code>voting_anonymousvote</code> has no voter foreign key.</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

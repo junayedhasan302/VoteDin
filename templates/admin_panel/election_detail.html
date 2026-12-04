@@ -15,10 +15,34 @@
   <div class="d-flex flex-wrap gap-2">
     {% if can_manage %}
     <a href="{% url 'elections:election_edit' election.pk %}" class="btn btn-vd-outline btn-sm"><i class="bi bi-pencil me-1"></i>Edit</a>
-    <a href="{% url 'eligibility:eligibility_edit' election.pk %}" class="btn btn-vd-outline btn-sm"><i class="bi bi-sliders2 me-1"></i>Eligibility Rules</a>
+    <a href="{% url 'eligibility:eligibility_edit' election.pk %}" class="btn btn-vd-outline btn-sm"><i class="bi bi-sliders2 me-1"></i>Who Can Vote</a>
+    {% if not election.has_started and not election.has_ballots %}
     <a href="{% url 'candidates:candidate_create' %}?election={{ election.pk }}" class="btn btn-vd-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>{{ tr.add_candidate }}</a>
     {% endif %}
+    {% endif %}
     <a href="{% url 'results:election_results_detail' election.slug %}" class="btn btn-vd-outline btn-sm"><i class="bi bi-bar-chart me-1"></i>{{ tr.view_results }}</a>
+  </div>
+</div>
+
+<!-- Guided Election Setup Checklist -->
+<div class="vd-card mb-4">
+  <div class="vd-card-body py-2 px-3 d-flex flex-wrap align-items-center justify-content-between gap-2 small">
+    <span class="fw-semibold text-muted-vd">Workflow:</span>
+    <span class="{% if checklist.has_candidates %}text-success{% else %}text-muted-vd{% endif %}">
+      <i class="bi {% if checklist.has_candidates %}bi-check-circle-fill{% else %}bi-circle{% endif %} me-1"></i>1. Add Candidates ({{ approved_candidates_count }})
+    </span>
+    <span class="{% if checklist.has_eligible_voters %}text-success{% else %}text-muted-vd{% endif %}">
+      <i class="bi {% if checklist.has_eligible_voters %}bi-check-circle-fill{% else %}bi-circle{% endif %} me-1"></i>2. Eligible Voters ({{ eligible_count }})
+    </span>
+    <span class="{% if checklist.is_opened %}text-success{% else %}text-muted-vd{% endif %}">
+      <i class="bi {% if checklist.is_opened %}bi-check-circle-fill{% else %}bi-circle{% endif %} me-1"></i>3. Open Election
+    </span>
+    <span class="{% if checklist.is_closed %}text-success{% else %}text-muted-vd{% endif %}">
+      <i class="bi {% if checklist.is_closed %}bi-check-circle-fill{% else %}bi-circle{% endif %} me-1"></i>4. Close Election
+    </span>
+    <span class="{% if checklist.is_published %}text-success{% else %}text-muted-vd{% endif %}">
+      <i class="bi {% if checklist.is_published %}bi-check-circle-fill{% else %}bi-circle{% endif %} me-1"></i>5. Publish Results
+    </span>
   </div>
 </div>
 
@@ -71,19 +95,16 @@
     </div>
     <div class="d-flex flex-wrap gap-2">
       {% if election.status == 'DRAFT' %}
-      <form method="post" action="{% url 'elections:election_status_action' election.pk %}">
-        {% csrf_token %}<input type="hidden" name="action" value="publish">
-        <button class="btn btn-success btn-sm">Publish Election</button>
-      </form>
+      <a href="{% url 'elections:election_open' election.pk %}" class="btn btn-success btn-sm"><i class="bi bi-broadcast me-1"></i>Open Election</a>
       {% endif %}
-      {% if election.status == 'ACTIVE' or election.status == 'PUBLISHED' or election.status == 'UPCOMING' %}
+      {% if election.effective_status == 'ACTIVE' or election.status == 'PUBLISHED' or election.effective_status == 'UPCOMING' %}
       <form method="post" action="{% url 'elections:election_status_action' election.pk %}">
         {% csrf_token %}<input type="hidden" name="action" value="pause">
         <button class="btn btn-warning btn-sm">Pause Voting</button>
       </form>
-      <form method="post" action="{% url 'elections:election_status_action' election.pk %}">
+      <form method="post" action="{% url 'elections:election_status_action' election.pk %}" onsubmit="return confirm('Close this election now and stop accepting votes?');">
         {% csrf_token %}<input type="hidden" name="action" value="complete">
-        <button class="btn btn-vd-outline btn-sm">Mark Completed</button>
+        <button class="btn btn-vd-outline btn-sm">Close Election</button>
       </form>
       {% endif %}
       {% if election.status == 'PAUSED' %}
@@ -91,30 +112,32 @@
         {% csrf_token %}<input type="hidden" name="action" value="resume">
         <button class="btn btn-success btn-sm">Resume Voting</button>
       </form>
+      <form method="post" action="{% url 'elections:election_status_action' election.pk %}">
+        {% csrf_token %}<input type="hidden" name="action" value="complete">
+        <button class="btn btn-vd-outline btn-sm">Close Election</button>
+      </form>
       {% endif %}
-      {% if election.status == 'COMPLETED' and request.user.is_admin_role %}
+      {% if election.effective_status == 'COMPLETED' and request.user.is_admin_role %}
       <button type="button" class="btn btn-warning btn-sm" data-bs-toggle="modal" data-bs-target="#reopenModal">
         Authorized Reopen
       </button>
-      {% endif %}
-      {% if request.user.is_admin_role %}
         {% if not election.results_published %}
-        <form method="post" action="{% url 'elections:election_status_action' election.pk %}">
-          {% csrf_token %}<input type="hidden" name="action" value="publish_results">
-          <button class="btn btn-vd-primary btn-sm">Publish Results</button>
-        </form>
+        <a href="{% url 'elections:election_publish_results' election.pk %}" class="btn btn-vd-primary btn-sm">
+          <i class="bi bi-megaphone me-1"></i>Preview &amp; Publish Results
+        </a>
         {% else %}
         <form method="post" action="{% url 'elections:election_status_action' election.pk %}">
           {% csrf_token %}<input type="hidden" name="action" value="unpublish_results">
+          <input type="hidden" name="unpublish_reason" value="Administrative review">
           <button class="btn btn-vd-outline btn-sm">Hide Published Results</button>
         </form>
         {% endif %}
-        {% if not election.has_ballots %}
-        <form method="post" action="{% url 'elections:election_delete' election.pk %}" onsubmit="return confirm('Delete this election permanently?');">
-          {% csrf_token %}
-          <button class="btn btn-vd-danger btn-sm">Delete</button>
-        </form>
-        {% endif %}
+      {% endif %}
+      {% if request.user.is_admin_role and not election.has_ballots %}
+      <form method="post" action="{% url 'elections:election_delete' election.pk %}" onsubmit="return confirm('Delete this election permanently?');">
+        {% csrf_token %}
+        <button class="btn btn-vd-danger btn-sm">Delete</button>
+      </form>
       {% endif %}
     </div>
   </div>
@@ -127,7 +150,7 @@
     <div class="vd-card">
       <div class="vd-card-header">
         <h2 class="vd-card-title">Candidates</h2>
-        {% if can_manage %}
+        {% if can_manage and not election.has_started and not election.has_ballots %}
         <a href="{% url 'candidates:candidate_create' %}?election={{ election.pk }}" class="btn btn-vd-primary btn-sm py-1">+ Add Candidate</a>
         {% endif %}
       </div>
@@ -163,12 +186,14 @@
               <td><span class="vd-badge {{ cand.approval_status|status_badge }}">{{ cand.get_approval_status_display }}</span></td>
               {% if can_manage %}
               <td class="text-end text-nowrap">
-                <a href="{% url 'candidates:candidate_edit' cand.pk %}" class="btn btn-vd-outline btn-sm py-1 px-2">Edit</a>
                 {% if not election.has_started and not election.has_ballots %}
+                <a href="{% url 'candidates:candidate_edit' cand.pk %}" class="btn btn-vd-outline btn-sm py-1 px-2">Edit</a>
                 <form method="post" action="{% url 'candidates:candidate_delete' cand.pk %}" class="d-inline" onsubmit="return confirm('Delete candidate {{ cand.full_name }}?');">
                   {% csrf_token %}
                   <button class="btn btn-vd-danger btn-sm py-1 px-2">Delete</button>
                 </form>
+                {% else %}
+                <span class="small text-muted-vd">Locked</span>
                 {% endif %}
               </td>
               {% endif %}

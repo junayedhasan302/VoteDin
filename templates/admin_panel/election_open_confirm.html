@@ -1,0 +1,64 @@
+{% extends 'layouts/admin_base.html' %}
+{% block title %}Open Election — {{ election.title }}{% endblock %}
+
+{% block content %}
+<div class="vd-page-header">
+  <div>
+    <h1 class="vd-page-title">Open Election Confirmation</h1>
+    <p class="vd-page-subtitle">Pre-flight verification for <strong>{{ election.title }}</strong></p>
+  </div>
+  <a href="{% url 'elections:election_detail' election.pk %}" class="btn btn-vd-outline btn-sm">Back to Election</a>
+</div>
+
+<div class="vd-card" style="max-width:740px;">
+  <div class="vd-card-header"><h2 class="vd-card-title">Pre-Flight Readiness Checks</h2></div>
+  <div class="vd-card-body">
+    <div class="list-group mb-4">
+      {% for chk in checks %}
+      <div class="list-group-item bg-transparent text-reset border-secondary-subtle d-flex align-items-start gap-3 py-3">
+        {% if chk.passed %}
+        <i class="bi bi-check-circle-fill text-success fs-5"></i>
+        {% else %}
+        <i class="bi bi-x-circle-fill text-danger fs-5"></i>
+        {% endif %}
+        <div>
+          <div class="fw-semibold">{{ chk.label }}</div>
+          <div class="small text-muted-vd">{{ chk.detail }}</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    {% if not all_passed %}
+    <div class="alert alert-danger mb-3">
+      <strong>Cannot open election yet.</strong> Please resolve the failed checks above (add approved candidates, verify at least one eligible voter, or update the schedule).
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{% url 'candidates:candidate_create' %}?election={{ election.pk }}" class="btn btn-vd-outline btn-sm">Add Candidate</a>
+      <a href="{% url 'eligibility:eligibility_edit' election.pk %}" class="btn btn-vd-outline btn-sm">Configure Eligibility</a>
+      <a href="{% url 'elections:election_edit' election.pk %}" class="btn btn-vd-outline btn-sm">Edit Schedule</a>
+    </div>
+    {% else %}
+    <form method="post">
+      {% csrf_token %}
+      {% if starts_in_future %}
+      <div class="form-check mb-3">
+        <input type="checkbox" name="start_now" value="1" id="startNowChk" class="form-check-input">
+        <label for="startNowChk" class="form-check-label">
+          Start voting immediately instead of waiting for the scheduled start time
+        </label>
+      </div>
+      {% endif %}
+      <div class="vd-privacy-banner mb-3">
+        <i class="bi bi-info-circle text-primary"></i>
+        <span>Opening this election locks its voting method and exposes it to the <strong>{{ eligible_voters }}</strong> eligible voter(s).</span>
+      </div>
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-success"><i class="bi bi-broadcast me-1"></i>Confirm &amp; Open Election</button>
+        <a href="{% url 'elections:election_detail' election.pk %}" class="btn btn-vd-outline">Cancel</a>
+      </div>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

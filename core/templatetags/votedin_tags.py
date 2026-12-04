@@ -47,3 +47,33 @@ def get_item(dictionary, key):
     if isinstance(dictionary, dict):
         return dictionary.get(key)
     return None
+
+
+@register.filter
+def voter_status_label(profile):
+    if not profile:
+        return 'Registered'
+    if not profile.user.is_active or profile.membership_status == 'SUSPENDED':
+        return 'Suspended'
+    mapping = {
+        'UNVERIFIED': 'Registered',
+        'PENDING': 'Pending Approval',
+        'VERIFIED': 'Approved',
+        'REJECTED': 'Rejected',
+    }
+    return mapping.get(profile.identity_verification_status, 'Registered')
+
+
+@register.filter
+def voter_status_badge(profile):
+    if not profile:
+        return 'badge-status-draft'
+    if not profile.user.is_active or profile.membership_status == 'SUSPENDED':
+        return 'badge-status-cancelled'
+    mapping = {
+        'UNVERIFIED': 'badge-status-draft',
+        'PENDING': 'badge-status-paused',
+        'VERIFIED': 'badge-status-active',
+        'REJECTED': 'badge-status-cancelled',
+    }
+    return mapping.get(profile.identity_verification_status, 'badge-status-draft')

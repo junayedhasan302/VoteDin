@@ -84,7 +84,16 @@
           </td>
         </tr>
         {% empty %}
-        <tr><td colspan="6" class="vd-empty-state"><i class="bi bi-person-badge"></i>{{ tr.no_records }}</td></tr>
+        <tr>
+          <td colspan="6" class="vd-empty-state">
+            <i class="bi bi-person-badge"></i>
+            <div class="fw-semibold mb-1">No candidates added yet.</div>
+            <div class="small mb-3">Add candidates to an election before opening voting.</div>
+            {% if can_create %}
+            <a href="{% url 'candidates:candidate_create' %}" class="btn btn-vd-primary btn-sm">{{ tr.add_candidate }}</a>
+            {% endif %}
+          </td>
+        </tr>
         {% endfor %}
       </tbody>
     </table>

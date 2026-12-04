@@ -28,7 +28,7 @@
           <dt class="col-5 text-muted-vd">Document</dt>
           <dd class="col-7">
             {% if profile.verification_document %}
-            <a href="{{ profile.verification_document.url }}" target="_blank">View Uploaded Document</a>
+            <a href="{% url 'voters:verification_document' profile.pk %}" target="_blank">View Protected Document</a>
             {% else %}None uploaded{% endif %}
           </dd>
           {% if profile.verified_by %}

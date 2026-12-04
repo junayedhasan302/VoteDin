@@ -1,3 +1,4 @@
+from pathlib import Path
 from django.conf import settings
 from django.contrib import messages
 from django.core.paginator import Paginator
@@ -8,8 +9,10 @@ from accounts.models import User
 from accounts.permissions import super_admin_required
 from audit.models import AuditLog, BackupRecord, SystemSetting
 from audit.services import BackupService, log_audit
+from candidates.models import Candidate
 from elections.models import Election
-from voting.models import AnonymousVote
+from voters.models import VoterProfile
+from voting.models import AnonymousVote, BallotParticipation
 
 
 @super_admin_required
@@ -38,6 +41,59 @@ def audit_log_list_view(request):
         'actions': actions,
         'q': q,
         'action_filter': action_filter,
+    })
+
+
+@super_admin_required
+def database_management_view(request):
+    db_cfg = settings.DATABASES['default']
+    db_engine = 'sqlite3' if 'sqlite3' in db_cfg['ENGINE'] else 'postgresql'
+    db_path = Path(db_cfg['NAME']) if db_engine == 'sqlite3' else None
+    db_exists = db_path.exists() if db_path else True
+    db_size_bytes = db_path.stat().st_size if (db_path and db_exists) else 0
+
+    integrity_ok = None
+    integrity_msg = None
+    if request.method == 'POST' and request.POST.get('action') == 'check_integrity':
+        if db_engine == 'sqlite3' and db_exists:
+            integrity_ok, integrity_msg = BackupService.validate_sqlite_backup(db_path)
+            if integrity_ok:
+                messages.success(request, f'Database integrity check passed: {integrity_msg}')
+            else:
+                messages.error(request, f'Database integrity check failed: {integrity_msg}')
+        else:
+            messages.info(request, 'SQLite integrity check applies to local SQLite files.')
+
+    participation_count = BallotParticipation.objects.count()
+    ballot_count = AnonymousVote.objects.count()
+
+    table_counts = [
+        ('Users (accounts_user)', User.objects.count(), 'User accounts and roles'),
+        ('Voter Profiles (voters_voterprofile)', VoterProfile.objects.count(), 'Academic & verification details'),
+        ('Elections (elections_election)', Election.objects.count(), 'Configured elections & schedules'),
+        ('Candidates (candidates_candidate)', Candidate.objects.count(), 'Election candidates & symbols'),
+        ('Participation Records (voting_ballotparticipation)', participation_count, 'Tracks who voted (no candidate link)'),
+        ('Anonymous Ballots (voting_anonymousvote)', ballot_count, 'Anonymous ballot headers (no voter link)'),
+        ('Activity Logs (audit_auditlog)', AuditLog.objects.count(), 'Administrative & security audit trail'),
+        ('Backups (audit_backuprecord)', BackupRecord.objects.count(), 'Validated database backup records'),
+    ]
+
+    backups = BackupRecord.objects.select_related('created_by')[:20]
+
+    return render(request, 'admin_panel/database_backup.html', {
+        'active_nav': 'database',
+        'db_engine': db_engine,
+        'db_location': str(db_path) if db_path else db_cfg.get('NAME'),
+        'db_exists': db_exists,
+        'db_size_bytes': db_size_bytes,
+        'integrity_ok': integrity_ok,
+        'integrity_msg': integrity_msg,
+        'reconciled': participation_count == ballot_count,
+        'participation_count': participation_count,
+        'ballot_count': ballot_count,
+        'table_counts': table_counts,
+        'backups': backups,
+        'backup_dir': str(settings.BACKUP_DIR),
     })
 
 
@@ -107,4 +163,7 @@ def create_backup_view(request):
             )
         except Exception as exc:
             messages.error(request, f'Backup failed: {exc}')
+    next_target = request.POST.get('next', '')
+    if next_target == 'database':
+        return redirect('audit:database_management')
     return redirect('audit:system_settings')

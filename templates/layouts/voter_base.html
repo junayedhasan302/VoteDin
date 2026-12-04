@@ -15,14 +15,8 @@
         </a>
 
         <nav class="d-none d-lg-flex align-items-center gap-1 ms-3">
-          <a href="{% url 'voting:voter_dashboard' %}" class="vd-voter-nav-link {% if active_nav == 'dashboard' %}active{% endif %}">
+          <a href="{% url 'voting:voter_dashboard' %}" class="vd-voter-nav-link {% if active_nav == 'dashboard' or active_nav == 'available' or active_nav == 'upcoming' %}active{% endif %}">
             <i class="bi bi-house"></i>{{ tr.dashboard }}
-          </a>
-          <a href="{% url 'voting:voter_available_elections' %}" class="vd-voter-nav-link {% if active_nav == 'available' %}active{% endif %}">
-            <i class="bi bi-ballot"></i>{{ tr.available_elections }}
-          </a>
-          <a href="{% url 'voting:voter_upcoming_elections' %}" class="vd-voter-nav-link {% if active_nav == 'upcoming' %}active{% endif %}">
-            <i class="bi bi-calendar-event"></i>{{ tr.upcoming_elections }}
           </a>
           <a href="{% url 'voting:voter_participation' %}" class="vd-voter-nav-link {% if active_nav == 'participation' %}active{% endif %}">
             <i class="bi bi-receipt"></i>{{ tr.my_participation }}
@@ -57,11 +51,9 @@
 
         <a href="{% url 'notifications:list' %}" class="btn btn-sm btn-outline-light position-relative">
           <i class="bi bi-bell"></i>
-          {% if unread_notifications_count %}
-          <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-primary" style="font-size:10px;">
+          <span id="vdUnreadBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-primary {% if not unread_notifications_count %}d-none{% endif %}" style="font-size:10px;">
             {{ unread_notifications_count }}
           </span>
-          {% endif %}
         </a>
 
         <div class="dropdown">
@@ -70,8 +62,6 @@
           </button>
           <ul class="dropdown-menu dropdown-menu-end">
             <li class="d-lg-none"><a class="dropdown-item" href="{% url 'voting:voter_dashboard' %}">{{ tr.dashboard }}</a></li>
-            <li class="d-lg-none"><a class="dropdown-item" href="{% url 'voting:voter_available_elections' %}">{{ tr.available_elections }}</a></li>
-            <li class="d-lg-none"><a class="dropdown-item" href="{% url 'voting:voter_upcoming_elections' %}">{{ tr.upcoming_elections }}</a></li>
             <li class="d-lg-none"><a class="dropdown-item" href="{% url 'voting:voter_participation' %}">{{ tr.my_participation }}</a></li>
             <li class="d-lg-none"><a class="dropdown-item" href="{% url 'results:voter_results_list' %}">{{ tr.results }}</a></li>
             <li><a class="dropdown-item" href="{% url 'voting:voter_profile' %}"><i class="bi bi-person me-2"></i>{{ tr.profile }}</a></li>
@@ -95,7 +85,7 @@
   </main>
 
   <footer class="border-top py-3 text-center text-muted-vd no-print" style="border-color: var(--vd-border) !important; font-size: 12px;">
-    VoteDin — Online Custom Voting System &middot; Secret Ballot Protected Academic Platform
+    VoteDin — Online Custom Voting System &middot; Secret Ballot Protected
   </footer>
 </div>
 {% endblock %}
