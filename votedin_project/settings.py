@@ -3,6 +3,7 @@ VoteDin — Online Custom Voting System
 Django Settings Configuration
 """
 import os
+import socket
 from pathlib import Path
 from dotenv import load_dotenv
 
@@ -21,17 +22,52 @@ def _env_list(name: str, default: str = '') -> list[str]:
     return [item.strip() for item in raw.split(',') if item.strip()]
 
 
+def _detect_local_lan_ips() -> list[str]:
+    ips = set()
+    try:
+        hostname = socket.gethostname()
+        for info in socket.getaddrinfo(hostname, None, socket.AF_INET):
+            ip = info[4][0]
+            if ip and not ip.startswith('127.'):
+                ips.add(ip)
+    except Exception:
+        pass
+    try:
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        sock.connect(('10.255.255.255', 1))
+        ip = sock.getsockname()[0]
+        if ip and not ip.startswith('127.'):
+            ips.add(ip)
+        sock.close()
+    except Exception:
+        pass
+    return sorted(ips)
+
+
 SECRET_KEY = os.getenv('SECRET_KEY')
 if not SECRET_KEY:
     raise RuntimeError('SECRET_KEY must be set in .env before starting VoteDin.')
 
 DEBUG = _env_bool('DEBUG', False)
 
-ALLOWED_HOSTS = _env_list('ALLOWED_HOSTS', '127.0.0.1,localhost')
-CSRF_TRUSTED_ORIGINS = _env_list(
+VOTEDIN_HOST = os.getenv('VOTEDIN_HOST', '0.0.0.0')
+VOTEDIN_PORT = int(os.getenv('VOTEDIN_PORT', '8000'))
+VOTEDIN_LAN_SERVER_URL = os.getenv('VOTEDIN_LAN_SERVER_URL', 'http://127.0.0.1:8000')
+VOTEDIN_WAITRESS_THREADS = int(os.getenv('VOTEDIN_WAITRESS_THREADS', '8'))
+
+_lan_ips = _detect_local_lan_ips()
+_configured_hosts = [h for h in _env_list('ALLOWED_HOSTS', '127.0.0.1,localhost') if h != '*']
+ALLOWED_HOSTS = list(dict.fromkeys(_configured_hosts + ['127.0.0.1', 'localhost'] + _lan_ips))
+
+_configured_origins = _env_list(
     'CSRF_TRUSTED_ORIGINS',
     'http://127.0.0.1:8000,http://localhost:8000',
 )
+_auto_origins = [f'http://{ip}:{VOTEDIN_PORT}' for ip in _lan_ips] + [
+    f'http://127.0.0.1:{VOTEDIN_PORT}',
+    f'http://localhost:{VOTEDIN_PORT}',
+]
+CSRF_TRUSTED_ORIGINS = list(dict.fromkeys(_configured_origins + _auto_origins))
 
 # Application definition
 INSTALLED_APPS = [
@@ -133,10 +169,13 @@ LOGOUT_REDIRECT_URL = '/accounts/login/'
 
 # Session & Security settings
 SESSION_COOKIE_AGE = int(os.getenv('SESSION_COOKIE_AGE', '3600'))
-SESSION_SAVE_EVERY_REQUEST = True
+SESSION_IDLE_TIMEOUT_SECONDS = int(os.getenv('SESSION_IDLE_TIMEOUT_SECONDS', '1800'))
+SESSION_SAVE_EVERY_REQUEST = False
 SESSION_EXPIRE_AT_BROWSER_CLOSE = False
 SESSION_COOKIE_HTTPONLY = True
-CSRF_COOKIE_HTTPONLY = False
+SESSION_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_HTTPONLY = True
+CSRF_COOKIE_SAMESITE = 'Lax'
 X_FRAME_OPTIONS = 'SAMEORIGIN'
 SECURE_CONTENT_TYPE_NOSNIFF = True
 
@@ -161,6 +200,7 @@ USE_TZ = True
 STATIC_URL = '/static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+WHITENOISE_USE_FINDERS = True
 STORAGES = {
     'default': {
         'BACKEND': 'django.core.files.storage.FileSystemStorage',
@@ -186,12 +226,6 @@ EMAIL_USE_TLS = _env_bool('EMAIL_USE_TLS', True)
 EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '')
 EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '')
 DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'noreply@votedin.local')
-
-# Network configuration
-VOTEDIN_HOST = os.getenv('VOTEDIN_HOST', '0.0.0.0')
-VOTEDIN_PORT = int(os.getenv('VOTEDIN_PORT', '8000'))
-VOTEDIN_LAN_SERVER_URL = os.getenv('VOTEDIN_LAN_SERVER_URL', 'http://127.0.0.1:8000')
-VOTEDIN_WAITRESS_THREADS = int(os.getenv('VOTEDIN_WAITRESS_THREADS', '8'))
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
