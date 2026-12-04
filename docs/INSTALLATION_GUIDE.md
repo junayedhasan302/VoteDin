@@ -43,13 +43,30 @@ Generated demo credentials are stored locally in the gitignored file `demo_crede
 
 ## 3. Running VoteDin
 
-### Option A: Local Desktop Application (Single PC)
+### Option A: Browser Mode (Local Development Server)
+Double-click `start_browser.bat` or run:
+```powershell
+.\.venv\Scripts\python.exe manage.py runserver 127.0.0.1:8000
+```
+Then open `http://127.0.0.1:8000` in Chrome/Edge.
+> **Testing multiple voter accounts:** Browser tabs in the same profile share one login session. To test two accounts simultaneously, open an Incognito/Private window or a second browser profile.
+
+### Option B: Local Desktop Application (PyWebView)
 Double-click `start_desktop.bat` or run:
 ```powershell
 .\.venv\Scripts\python.exe desktop_launcher.py
 ```
+If a VoteDin server is already running on port `8000`, `desktop_launcher.py` automatically reuses it instead of starting a conflicting second server.
 
-### Option B: Multi-Computer LAN Demonstration
+### Option C: Isolated Clean Testing Database (Zero Demo Data)
+To test the complete workflow from an empty database (with only 1 Super Admin and zero sample elections/voters) without touching `db.sqlite3`:
+```powershell
+.\.venv\Scripts\python.exe scripts\init_clean_test_db.py --db db_test_clean.sqlite3
+$env:DB_NAME="db_test_clean.sqlite3"
+.\.venv\Scripts\python.exe manage.py runserver 127.0.0.1:8000
+```
+
+### Option D: Multi-Computer LAN Demonstration
 
 #### Step 1 — Configure the Central Server PC
 1. Find the server's LAN IPv4 address:

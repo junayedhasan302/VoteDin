@@ -51,14 +51,22 @@ Copy-Item .env.example .env
 
 ## Launching VoteDin
 
-### 1. Local Desktop Application (All-in-One)
+### 1. Browser Mode (Local Web)
+```powershell
+.\start_browser.bat
+# or:
+.\.venv\Scripts\python.exe manage.py runserver 127.0.0.1:8000
+```
+
+### 2. Local Desktop Application (PyWebView)
 ```powershell
 .\start_desktop.bat
 # or:
 .\.venv\Scripts\python.exe desktop_launcher.py
 ```
+*(Automatically reuses an already-running VoteDin server on port 8000 if healthy.)*
 
-### 2. Central LAN Server (Server PC)
+### 3. Central LAN Server (Server PC — Waitress WSGI)
 ```powershell
 .\start_server.bat
 # or:
@@ -69,13 +77,20 @@ To allow LAN clients on your Private Wi-Fi/Ethernet network, run once as Adminis
 .\scripts\configure_firewall.ps1 -Port 8000
 ```
 
-### 3. Desktop LAN Client (Other Computers on Same LAN)
+### 4. Desktop LAN Client (Other Computers on Same LAN)
 ```powershell
 .\start_client.bat http://<SERVER_IP>:8000
 # or:
 .\.venv\Scripts\python.exe client_launcher.py --url http://<SERVER_IP>:8000
 ```
 Clients can also open `http://<SERVER_IP>:8000` in any modern browser on the LAN.
+
+### 5. Isolated Clean Testing Database (Safe Testing)
+```powershell
+.\.venv\Scripts\python.exe scripts\init_clean_test_db.py --db db_test_clean.sqlite3
+$env:DB_NAME="db_test_clean.sqlite3"
+.\.venv\Scripts\python.exe manage.py runserver 127.0.0.1:8000
+```
 
 ---
 

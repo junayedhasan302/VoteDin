@@ -1,50 +1,56 @@
 # Administrator, Manager & Judge Guide — VoteDin
 
 ## 1. Staff Roles Overview
-- **Super Admin:** Full system governance, manages Admins/Managers/Judges/Voters, views Audit Logs, edits System Settings, and runs Database Backups.
-- **Admin:** Creates/manages elections, candidates, voters, identity verifications, eligibility rules, Manager & Judge assignments, and result publication.
-- **Manager:** Manages only their assigned elections, candidates, and eligibility rules.
-- **Judge / Observer:** Read-only monitoring of assigned elections, analytics, and official CSV/PDF reports. Cannot vote or alter records.
+- **Super Admin:** Full system governance — Dashboard, Elections, Voters, Candidates, Results, User Management, Reports, Activity Logs, Database & Backup, Settings.
+- **Admin:** Creates/manages elections, candidates, voters, approvals, eligibility, Manager & Judge assignments, result publication, and reports.
+- **Manager:** Manages only their assigned elections and candidates (until voting opens). Cannot change result visibility or system settings.
+- **Judge / Observer:** Read-only monitoring of assigned elections, analytics, and official CSV/PDF reports. Cannot vote or edit records.
 
 ---
 
-## 2. Managing Voters & Identity Verification
-1. Navigate to **Voters** in the sidebar.
-2. Filter voters by Department, Intake, Verification Status (`Pending`, `Unverified`, `Verified`, `Rejected`), or Account Status.
-3. Click **Register Voter** to provision a voter account directly, or **Institutions & Departments** to manage institutional metadata.
-4. Click **Review / Edit** on any pending voter to inspect their Student ID, academic attributes, and uploaded verification document, then click **Approve Verification** or **Reject** with a reason.
+## 2. Complete Super Admin / Admin Election Workflow (Step-by-Step)
+
+1. **Log In:** Sign in on the Login page (`superadmin` or an Admin account). Your Dashboard shows all election, voter, candidate, and activity metrics plus a **Create Election** button.
+2. **Create Election (Draft):**
+   - Click **Elections -> Create Election**.
+   - Enter Title, Type, Description, Start/End Date & Time, Voting Method (`Single Choice`, `Multiple Choice`, or `Ranked Choice IRV`), and Result Visibility.
+   - Choose a simple **Who Can Vote?** preset (*All Approved Voters*, *Specific Institution*, *Specific Department*, *Specific Department & Intake*, or *Manually Selected Voters*).
+   - Click **Create Draft Election**. New elections always start safely as a **Draft**.
+3. **Add Candidates:**
+   - From the Election page, click **+ Add Candidate**.
+   - Enter Candidate Name, optional Symbol (auto-generated like `C-01` if left blank), Affiliation, Description, and Photo.
+   - *Note:* Candidates are locked once voting starts or ballots exist.
+4. **Create or Approve Voters:**
+   - Open **Voters** in the sidebar.
+   - Approve pending self-registrations directly with the **Approve** button, or click **Review / Edit** to inspect their Student ID and protected verification document (`/admin-panel/voters/<id>/document/`), or **Reject** with a reason.
+   - Voter statuses: **Registered**, **Pending Approval**, **Approved**, **Rejected**, **Suspended**.
+5. **Fine-Tune Eligibility (Optional):**
+   - Click **Who Can Vote** on the Election page to configure advanced `AND`/`OR` rules, student ID prefixes, email domains, custom clauses, or manual whitelists and preview the exact matched voters.
+6. **Open Election:**
+   - Click **Open Election** on the Election page.
+   - VoteDin runs pre-flight checks (`>= 1` approved candidate, `>= 1` eligible voter, valid schedule, openable state).
+   - Optionally check **Start voting immediately**, then click **Confirm & Open Election**.
+7. **Monitor Voting:**
+   - Watch turnout and dashboard metrics update automatically every 30 seconds (no voter identities or individual choices are ever shown).
+   - Pause/Resume voting if needed.
+8. **Close Election:**
+   - Click **Close Election** (or wait for `end_time` to pass). New votes are immediately rejected.
+9. **Preview & Publish Results:**
+   - Click **Preview & Publish Results**.
+   - Verify the **Ballot Reconciliation** (`Participation Records == Anonymous Ballots`), candidate-wise totals, and turnout, then click **Confirm & Publish Official Results**.
+   - Unpublished results remain hidden from ordinary voters.
+10. **View & Export Reports:**
+    - Open **Results** or **Reports** to view interactive Chart.js analytics, multi-round IRV elimination tables, and export **CSV**, **PDF**, or **Print Report**.
 
 ---
 
-## 3. Creating & Managing Elections
-1. Navigate to **Elections -> Create Election**.
-2. Set Title, Election Type, Description, Start/End Date & Time, Voting Method (`Single Choice`, `Multiple Choice`, or `Ranked Choice IRV`), Max Choices, and Result Visibility.
-3. Add candidates from the Election Detail page (**+ Add Candidate**). Each candidate requires a unique name and symbol within the election.
-4. Configure eligibility via **Eligibility Rules** (see Section 4).
-5. Use the **Lifecycle Controls** bar on the Election Detail page to **Publish**, **Pause**, **Resume**, **Mark Completed**, or **Publish Results**.
-   - Once ballots exist, `voting_method` and `max_choices` are locked to preserve ballot validity.
-   - Reopening a completed election requires **Authorized Reopen** with a mandatory written justification stored in the Audit Log.
-
----
-
-## 4. Configuring the Dynamic Eligibility Engine
-1. Open **Eligibility -> Configure** for any election.
-2. Choose the **Logic Operator**:
-   - **AND:** Voters must satisfy every configured attribute condition.
-   - **OR:** Voters must satisfy at least one configured attribute condition.
-3. Configure mandatory security gates (Active Account, Verified Identity, Verified Email).
-4. Select Allowed Institutions, Allowed Departments, Intakes/Batches, Membership Statuses, Institutional Email Domains, Student IDs/prefixes (`21225103*`), or enable **Use Manual Voter List**.
-5. Optionally add **Custom Condition Clauses** (e.g., `student_id starts_with 2122`).
-6. Inspect the **Live Eligibility Evaluation** panel on the right to verify exactly which voters match before publishing!
-
----
-
-## 5. Assigning Managers & Judges
-- Navigate to **Managers** or **Judges** in the sidebar to assign staff accounts to specific elections. Assigned staff automatically receive an in-app notification.
-
----
-
-## 6. Results, Exports, Audit Logs & Database Backups
-- **Results & Reports:** View interactive Chart.js analytics, multi-round IRV elimination tables, download **CSV**, download branded **PDF Reports**, or open the **Print Report** view.
-- **Audit Logs (Super Admin):** Filter all security and administrative actions by actor or action type. Individual ballot choices are never logged.
-- **Backups (Super Admin):** Open **Settings -> Create Backup** (or run `python manage.py backup_db`). Backups are created safely online via `sqlite3.backup()`, verified with `PRAGMA integrity_check`, fingerprinted with SHA-256, and stored in `backups/` outside public `static/` and `media/`.
+## 3. Database & Backup Management (Super Admin)
+- Open **Database & Backup** in the sidebar to see:
+  - Active database mode (`Primary DB` vs `Testing DB`), file path, status, and size.
+  - Row counts across all core tables and live Participation vs. Anonymous Ballot reconciliation.
+  - **Run Integrity Check** (`PRAGMA integrity_check`) and **Create Backup** (online `sqlite3.backup()` stored in `backups/` outside public `static/` and `media/`).
+- **Safe CLI Restore:** Stop the server, then run:
+  ```powershell
+  .\.venv\Scripts\python.exe manage.py restore_db <backup_filename.sqlite3>
+  ```
+  *(Automatically creates a pre-restore safety backup before restoring.)*

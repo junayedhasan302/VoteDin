@@ -117,7 +117,19 @@ class VoteDinCoreTestSuite(TestCase):
         self.assertEqual(resp.status_code, 302)
         user = User.objects.get(username='new_student')
         self.assertEqual(user.role, User.Role.VOTER)
-        self.assertEqual(user.voter_profile.identity_verification_status, VoterProfile.VerificationStatus.UNVERIFIED)
+        self.assertEqual(user.voter_profile.identity_verification_status, VoterProfile.VerificationStatus.PENDING)
+
+        # Without Student ID -> starts as UNVERIFIED (Registered)
+        resp2 = client.post(reverse('accounts:register'), {
+            'username': 'new_student_noid',
+            'full_name': 'New Student NoID',
+            'email': 'noid@bubt.edu.bd',
+            'password1': 'StrongPass#99!',
+            'password2': 'StrongPass#99!',
+        })
+        self.assertEqual(resp2.status_code, 302)
+        user2 = User.objects.get(username='new_student_noid')
+        self.assertEqual(user2.voter_profile.identity_verification_status, VoterProfile.VerificationStatus.UNVERIFIED)
 
     def test_login_logout_and_rate_limiting(self):
         client = Client()

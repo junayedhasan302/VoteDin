@@ -1,42 +1,40 @@
 # Voter User Guide — VoteDin
 
 ## 1. Getting Started
-1. Open the VoteDin desktop application (`start_desktop.bat` locally or `start_client.bat http://<SERVER_IP>:8000` on a LAN client PC), or navigate to the LAN server URL in a browser.
-2. Switch between **English / বাংলা** or **Dark / Light** theme at any time using the topbar controls — your preference is saved automatically.
+1. Open the VoteDin desktop app (`start_desktop.bat` locally or `start_client.bat http://<SERVER_IP>:8000` on a LAN client PC), or open `http://127.0.0.1:8000` in your browser.
+2. Switch between **English / বাংলা** or **Dark / Light** theme anytime from the top bar.
 
 ---
 
-## 2. Voter Registration & Identity Verification
-1. On the Sign In screen, click **Create Voter Account**.
-2. Enter your Full Name, Username, Institutional Email, Institution, Department, Student ID, Intake/Batch, and a strong password (minimum 8 characters).
-3. New accounts start with status **Unverified**.
-4. Sign in and open **Profile**:
-   - Upload an optional profile photo and Student ID verification document (JPG, PNG, or PDF up to 5 MB).
-   - Click **Save & Submit for Identity Verification**.
-5. Once an Administrator approves your verification, you will receive an in-app notification and gain access to restricted elections matching your eligibility criteria.
+## 2. Voter Registration & Approval
+1. On the Sign In page, click **Create Voter Account**.
+2. Fill in your Full Name, Username, Email, Institution, Department, Student ID, Intake/Batch, and a password (minimum 8 characters).
+   - If you provide your Student ID during registration, your account is automatically submitted as **Pending Approval**.
+   - Otherwise your account starts as **Registered**, and you can submit your Student ID / document later from **Profile**.
+3. Once an Administrator approves your account (**Approved**), you can vote in all elections matching your eligibility.
 
 ---
 
-## 3. Discovering Eligible Elections
-- **Dashboard:** Shows your verification status, active eligible elections, upcoming polls, and recent participation receipts.
-- **Available Elections:** Displays active elections along with a live **Eligible** or **Ineligible** badge. If you are ineligible for an election, VoteDin clearly explains the reason (e.g., restricted to Department CSE or Intake 52).
-- **Upcoming Elections:** Preview candidates and check your eligibility ahead of opening time.
+## 3. Recent Accounts (Quick Login)
+- After signing in, VoteDin remembers **only your username/email** locally in your browser (`localStorage`) so you can switch between accounts quickly.
+- Clicking a recent account fills the username field and lets you enter your password (or use your browser's own password manager).
+- **No passwords or hashes are ever saved by VoteDin.** You can remove any entry (`×`) or click **Clear all** anytime.
 
 ---
 
-## 4. Casting a Secure Ballot
-1. Click **Cast Vote** on an active eligible election.
-2. Review the Secret Ballot notice at the top of the Secure Voting Booth.
-3. Make your selection according to the election's voting method:
-   - **Single Choice:** Select 1 candidate.
-   - **Multiple Choice:** Select up to the configured maximum number of candidates.
-   - **Ranked Choice (IRV):** Assign unique consecutive preference ranks (`#1`, `#2`, `#3`, ...).
-4. Click **Review & Confirm Ballot**.
-5. Verify your choices in the confirmation dialog and click **Submit Secure Ballot**.
-6. Save your **Confirmation Receipt** (e.g., `VD-XXXXXXXXXXXX`). Your candidate choice is recorded separately in an anonymous ballot and can never be modified or viewed again.
+## 4. Viewing Eligible Elections & Casting Your Vote
+1. Your **Home** page shows **Elections You Can Vote In** first (with unrelated campus elections tucked neatly below).
+2. Click **Cast Vote** on an open eligible election.
+3. Follow the numbered **How to Vote** instructions:
+   - **Single Choice:** Pick 1 candidate.
+   - **Multiple Choice:** Pick up to the stated maximum number of candidates.
+   - **Ranked Choice (IRV):** Rank candidates starting at `#1` with no duplicates or skipped numbers.
+4. Click **Review & Confirm Ballot**, verify your selection, and click **Submit Secure Ballot**.
+5. Save your **Confirmation Code** (`VD-XXXXXXXXXXXX`). Your ballot is stored anonymously with no link to your identity and cannot be changed.
 
 ---
 
-## 5. Participation History & Published Results
-- **My Participation:** Lists all elections you have participated in and their receipt codes (never displays candidate choices).
-- **Results:** View live aggregated charts (when permitted) or officially published results once an election completes.
+## 5. My Votes & Published Results
+- **My Votes:** Lists all elections you have participated in and their confirmation codes (never shows candidate choices).
+- **Results:** Displays official results once an Administrator closes the election and publishes them (or live results if the election is explicitly configured for live aggregation).
+- **Testing Multiple Voter Accounts:** Tabs in the same browser profile share one login session. To test two voters simultaneously, use an Incognito/Private window or a second browser profile.
