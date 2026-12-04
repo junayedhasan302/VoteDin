@@ -5,47 +5,36 @@
 <div class="vd-page-header">
   <div>
     <h1 class="vd-page-title">{% if is_edit %}Edit Election: {{ election.title }}{% else %}{{ tr.create_election }}{% endif %}</h1>
-    <p class="vd-page-subtitle">
-      {% if ui_lang == 'bn' %}
-        নিচের সাজেশন বাটনে ক্লিক করে দ্রুত ফর্ম পূরণ করুন অথবা নিজে তথ্য দিন।
-      {% else %}
-        Click any quick template below to autofill, or customize the fields directly.
-      {% endif %}
-    </p>
+    <p class="vd-page-subtitle">Fill in the basics below or click a quick template to autofill.</p>
   </div>
-  <a href="{% url 'elections:election_list' %}" class="btn btn-vd-outline btn-sm">Back to Elections</a>
+  <a href="{% url 'elections:election_list' %}" class="btn btn-vd-outline btn-sm">Back</a>
 </div>
 
-<div class="vd-card" style="max-width:880px;">
+<div class="vd-card" style="max-width:780px;">
   <div class="vd-card-body">
     {% if not is_edit %}
-    <div class="p-3 rounded mb-4" style="background:var(--vd-bg-subtle);border:1px solid var(--vd-border);">
-      <div class="small fw-semibold text-muted-vd mb-2">
-        <i class="bi bi-magic text-warning me-1"></i>
-        {% if ui_lang == 'bn' %}১-ক্লিক অটো-ফিল টেমপ্লেট:{% else %}1-Click Quick Templates:{% endif %}
-      </div>
-      <div class="d-flex flex-wrap gap-2">
-        <button type="button" class="btn btn-vd-outline btn-sm py-1 px-2 vd-tpl-chip"
-                data-title="University Student Council Election 2026"
-                data-type="UNIVERSITY"
-                data-desc="University-wide student council election open to all verified active students."
-                data-preset="INSTITUTION">University Council</button>
-        <button type="button" class="btn btn-vd-outline btn-sm py-1 px-2 vd-tpl-chip"
-                data-title="CSE Department Committee Election 2026"
-                data-type="DEPARTMENT"
-                data-desc="Department-level election for Computer Science & Engineering students."
-                data-preset="DEPARTMENT" data-dept="CSE">CSE Department</button>
-        <button type="button" class="btn btn-vd-outline btn-sm py-1 px-2 vd-tpl-chip"
-                data-title="CSE Intake 52 Class Representative Election"
-                data-type="CLASS_REP"
-                data-desc="Class Representative election for CSE Intake 52 students."
-                data-preset="DEPT_INTAKE" data-dept="CSE" data-intake="52">Intake 52 CR</button>
-        <button type="button" class="btn btn-vd-outline btn-sm py-1 px-2 vd-tpl-chip"
-                data-title="Programming Club President Election 2026"
-                data-type="CLUB"
-                data-desc="Annual club presidency election."
-                data-preset="ALL_APPROVED">Club President</button>
-      </div>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-4 pb-3 border-bottom" style="border-color: var(--vd-border) !important;">
+      <span class="small fw-semibold text-muted-vd me-1"><i class="bi bi-magic text-warning me-1"></i>Quick Fill:</span>
+      <button type="button" class="btn btn-vd-outline btn-sm py-1 px-2 vd-tpl-chip"
+              data-title="University Student Council Election 2026"
+              data-type="UNIVERSITY"
+              data-desc="University-wide student council election open to all verified active students."
+              data-preset="INSTITUTION">University Council</button>
+      <button type="button" class="btn btn-vd-outline btn-sm py-1 px-2 vd-tpl-chip"
+              data-title="CSE Department Committee Election 2026"
+              data-type="DEPARTMENT"
+              data-desc="Department-level election for Computer Science & Engineering students."
+              data-preset="DEPARTMENT" data-dept="CSE">CSE Department</button>
+      <button type="button" class="btn btn-vd-outline btn-sm py-1 px-2 vd-tpl-chip"
+              data-title="CSE Intake 52 Class Representative Election"
+              data-type="CLASS_REP"
+              data-desc="Class Representative election for CSE Intake 52 students."
+              data-preset="DEPT_INTAKE" data-dept="CSE" data-intake="52">Intake 52 CR</button>
+      <button type="button" class="btn btn-vd-outline btn-sm py-1 px-2 vd-tpl-chip"
+              data-title="Programming Club President Election 2026"
+              data-type="CLUB"
+              data-desc="Annual club presidency election."
+              data-preset="ALL_APPROVED">Club President</button>
     </div>
     {% endif %}
 
@@ -70,72 +59,74 @@
           {% if form.description.errors %}<div class="text-danger small mt-1">{{ form.description.errors.0 }}</div>{% endif %}
         </div>
 
-        <div class="col-md-4">
+        <div class="col-md-6">
           <label class="form-label">Start Date &amp; Time *</label>
           {{ form.start_time }}
           {% if form.start_time.errors %}<div class="text-danger small mt-1">{{ form.start_time.errors.0 }}</div>{% endif %}
         </div>
-        <div class="col-md-4">
+        <div class="col-md-6">
           <label class="form-label">End Date &amp; Time *</label>
           {{ form.end_time }}
           {% if form.end_time.errors %}<div class="text-danger small mt-1">{{ form.end_time.errors.0 }}</div>{% endif %}
         </div>
-        <div class="col-md-4">
-          <label class="form-label">Status *</label>
-          {{ form.status }}
-        </div>
 
-        <div class="col-md-4">
+        <div class="col-md-6">
           <label class="form-label">Voting Method *</label>
           {{ form.voting_method }}
         </div>
-        <div class="col-md-4" id="vdMaxChoicesWrap">
-          <label class="form-label">Max Choices (Multiple Choice)</label>
+        <div class="col-md-6" id="vdMaxChoicesWrap">
+          <label class="form-label">Max Choices</label>
           {{ form.max_choices }}
           {% if form.max_choices.errors %}<div class="text-danger small mt-1">{{ form.max_choices.errors.0 }}</div>{% endif %}
         </div>
-        <div class="col-md-4">
-          <label class="form-label">Result Visibility</label>
-          {{ form.result_visibility }}
-        </div>
 
         {% if not is_edit %}
-        <div class="col-12">
-          <div class="p-3 rounded" style="background:var(--vd-bg-subtle);border:1px solid var(--vd-border);">
-            <div class="row g-3">
-              <div class="col-md-4">
-                <label class="form-label">Who Can Vote?</label>
-                {{ form.eligibility_preset }}
-              </div>
-              <div class="col-md-4 preset-field preset-INSTITUTION d-none">
-                <label class="form-label">Institution</label>
-                {{ form.target_institution }}
-                {% if form.target_institution.errors %}<div class="text-danger small mt-1">{{ form.target_institution.errors.0 }}</div>{% endif %}
-              </div>
-              <div class="col-md-4 preset-field preset-DEPARTMENT preset-DEPT_INTAKE d-none">
-                <label class="form-label">Department</label>
-                {{ form.target_department }}
-                {% if form.target_department.errors %}<div class="text-danger small mt-1">{{ form.target_department.errors.0 }}</div>{% endif %}
-              </div>
-              <div class="col-md-4 preset-field preset-DEPT_INTAKE d-none">
-                <label class="form-label">Intake / Batch</label>
-                {{ form.target_intake }}
-                {% if form.target_intake.errors %}<div class="text-danger small mt-1">{{ form.target_intake.errors.0 }}</div>{% endif %}
-              </div>
-            </div>
-          </div>
+        <div class="col-md-6">
+          <label class="form-label">Who Can Vote?</label>
+          {{ form.eligibility_preset }}
+        </div>
+        <div class="col-md-6 preset-field preset-INSTITUTION d-none">
+          <label class="form-label">Institution</label>
+          {{ form.target_institution }}
+          {% if form.target_institution.errors %}<div class="text-danger small mt-1">{{ form.target_institution.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="col-md-6 preset-field preset-DEPARTMENT preset-DEPT_INTAKE d-none">
+          <label class="form-label">Department</label>
+          {{ form.target_department }}
+          {% if form.target_department.errors %}<div class="text-danger small mt-1">{{ form.target_department.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="col-md-6 preset-field preset-DEPT_INTAKE d-none">
+          <label class="form-label">Intake / Batch</label>
+          {{ form.target_intake }}
+          {% if form.target_intake.errors %}<div class="text-danger small mt-1">{{ form.target_intake.errors.0 }}</div>{% endif %}
         </div>
         {% endif %}
 
-        <div class="col-md-6">
-          <label class="form-label">Cover Image (Optional)</label>
-          {{ form.cover_image }}
-        </div>
-        <div class="col-md-6 d-flex align-items-end pb-2">
-          <div class="form-check">
-            {{ form.require_verified_identity }}
-            <label class="form-check-label ms-1">Require Approved Voter Identity</label>
-          </div>
+        <!-- Optional Settings tucked away cleanly -->
+        <div class="col-12 mt-2">
+          <details>
+            <summary class="small text-muted-vd" style="cursor:pointer;">More options (Status, Results visibility, Cover image)</summary>
+            <div class="row g-3 mt-1 pt-2 border-top" style="border-color: var(--vd-border) !important;">
+              <div class="col-md-4">
+                <label class="form-label">Status</label>
+                {{ form.status }}
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">Result Visibility</label>
+                {{ form.result_visibility }}
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">Cover Image</label>
+                {{ form.cover_image }}
+              </div>
+              <div class="col-12">
+                <div class="form-check">
+                  {{ form.require_verified_identity }}
+                  <label class="form-check-label ms-1">Require Approved Voter Identity</label>
+                </div>
+              </div>
+            </div>
+          </details>
         </div>
       </div>
 

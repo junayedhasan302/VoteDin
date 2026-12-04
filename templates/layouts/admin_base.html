@@ -3,7 +3,7 @@
 
 {% block body %}
 <div class="vd-shell">
-  <!-- Desktop Sidebar -->
+  <!-- Clean Desktop Sidebar -->
   <aside class="vd-sidebar" id="vdSidebar">
     <div class="vd-sidebar-brand">
       <div class="vd-brand-mark"><i class="bi bi-check2-square"></i></div>
@@ -14,49 +14,34 @@
     </div>
 
     <nav class="vd-nav-scroll">
-      <div class="vd-nav-section-label">Workspace</div>
       <a href="{% url 'elections:admin_overview' %}" class="vd-nav-link {% if active_nav == 'overview' %}active{% endif %}">
         <i class="bi bi-grid-1x2"></i><span>{{ tr.overview }}</span>
       </a>
       <a href="{% url 'elections:election_list' %}" class="vd-nav-link {% if active_nav == 'elections' %}active{% endif %}">
         <i class="bi bi-calendar2-check"></i><span>{{ tr.elections }}</span>
       </a>
+      <a href="{% url 'candidates:candidate_list' %}" class="vd-nav-link {% if active_nav == 'candidates' %}active{% endif %}">
+        <i class="bi bi-person-badge"></i><span>{{ tr.candidates }}</span>
+      </a>
       {% if request.user.is_admin_role %}
       <a href="{% url 'voters:voter_list' %}" class="vd-nav-link {% if active_nav == 'voters' %}active{% endif %}">
         <i class="bi bi-people"></i><span>{{ tr.voters }}</span>
       </a>
       {% endif %}
-      <a href="{% url 'candidates:candidate_list' %}" class="vd-nav-link {% if active_nav == 'candidates' %}active{% endif %}">
-        <i class="bi bi-person-badge"></i><span>{{ tr.candidates }}</span>
-      </a>
-      <a href="{% url 'results:admin_results_overview' %}" class="vd-nav-link {% if active_nav == 'results' %}active{% endif %}">
+      <a href="{% url 'results:admin_results_overview' %}" class="vd-nav-link {% if active_nav == 'results' or active_nav == 'reports' %}active{% endif %}">
         <i class="bi bi-bar-chart-line"></i><span>{{ tr.results }}</span>
       </a>
 
-      {% if request.user.is_admin_role %}
-      <div class="vd-nav-section-label">Management</div>
       {% if request.user.is_super_admin %}
+      <div class="vd-nav-section-label">Admin</div>
       <a href="{% url 'accounts:user_management_list' %}" class="vd-nav-link {% if active_nav == 'users' %}active{% endif %}">
         <i class="bi bi-person-gear"></i><span>{{ tr.users_and_roles }}</span>
       </a>
-      {% else %}
-      <a href="{% url 'elections:managers_list' %}" class="vd-nav-link {% if active_nav == 'managers' or active_nav == 'judges' %}active{% endif %}">
-        <i class="bi bi-person-gear"></i><span>Staff Assignments</span>
-      </a>
-      {% endif %}
-      {% endif %}
-
-      <a href="{% url 'results:admin_reports' %}" class="vd-nav-link {% if active_nav == 'reports' %}active{% endif %}">
-        <i class="bi bi-file-earmark-bar-graph"></i><span>{{ tr.reports }}</span>
-      </a>
-
-      {% if request.user.is_super_admin %}
-      <div class="vd-nav-section-label">System</div>
-      <a href="{% url 'audit:audit_logs' %}" class="vd-nav-link {% if active_nav == 'audit' %}active{% endif %}">
-        <i class="bi bi-journal-text"></i><span>{{ tr.audit_logs }}</span>
-      </a>
       <a href="{% url 'audit:database_management' %}" class="vd-nav-link {% if active_nav == 'database' %}active{% endif %}">
         <i class="bi bi-database-check"></i><span>{{ tr.database_backup }}</span>
+      </a>
+      <a href="{% url 'audit:audit_logs' %}" class="vd-nav-link {% if active_nav == 'audit' %}active{% endif %}">
+        <i class="bi bi-journal-text"></i><span>{{ tr.audit_logs }}</span>
       </a>
       <a href="{% url 'audit:system_settings' %}" class="vd-nav-link {% if active_nav == 'settings' %}active{% endif %}">
         <i class="bi bi-gear"></i><span>{{ tr.settings }}</span>
@@ -65,11 +50,6 @@
     </nav>
 
     <div class="vd-sidebar-footer">
-      <div class="mb-2">
-        <span class="vd-badge {% if is_test_db %}badge-status-paused{% else %}badge-status-active{% endif %}" style="font-size:10px;padding:2px 8px;">
-          <i class="bi bi-database"></i>{{ active_db_label }} ({{ active_db_filename }})
-        </span>
-      </div>
       <div class="d-flex align-items-center gap-2 mb-2">
         <div class="vd-avatar" style="width:34px;height:34px;font-size:13px;">
           {{ request.user.display_name|slice:":1"|upper }}
@@ -122,13 +102,6 @@
           </button>
         </form>
 
-        <a href="{% url 'notifications:list' %}" class="btn btn-vd-outline btn-sm position-relative" title="{{ tr.notifications }}">
-          <i class="bi bi-bell"></i>
-          <span id="vdUnreadBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-primary {% if not unread_notifications_count %}d-none{% endif %}" style="font-size:10px;">
-            {{ unread_notifications_count }}
-          </span>
-        </a>
-
         <div class="dropdown">
           <button class="btn btn-vd-outline btn-sm dropdown-toggle" data-bs-toggle="dropdown" type="button">
             <i class="bi bi-person-circle me-1"></i>{{ request.user.username }}
@@ -136,6 +109,7 @@
           <ul class="dropdown-menu dropdown-menu-end">
             <li><a class="dropdown-item" href="{% url 'accounts:password_change' %}"><i class="bi bi-key me-2"></i>Change Password</a></li>
             {% if request.user.is_admin_role %}
+            <li><a class="dropdown-item" href="{% url 'results:admin_reports' %}"><i class="bi bi-file-earmark-bar-graph me-2"></i>{{ tr.reports }}</a></li>
             <li><a class="dropdown-item" href="{% url 'elections:managers_list' %}"><i class="bi bi-person-badge me-2"></i>Assign Managers</a></li>
             <li><a class="dropdown-item" href="{% url 'elections:judges_list' %}"><i class="bi bi-shield-check me-2"></i>Assign Judges</a></li>
             {% endif %}
