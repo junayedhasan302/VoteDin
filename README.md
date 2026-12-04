@@ -38,6 +38,23 @@ Designed with an official **Bangladesh Government Civic Palette** (Flag Green `#
 
 ## Developer & LAN Launch Commands (PowerShell)
 
+### Using `uv` (Fastest Setup on Any New PC)
+```powershell
+# Install uv once (if not installed)
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+
+# Clone & run immediately (auto-creates .env with a fresh SECRET_KEY & db.sqlite3)
+git clone https://github.com/junayedhasan302/VoteDin.git
+cd VoteDin
+uv sync
+uv run python desktop_launcher.py
+
+# Or build VoteDin.exe on the new PC:
+uv run python manage.py collectstatic --noinput
+uv run pyinstaller --noconfirm --clean VoteDin.spec
+```
+
+### Standard `.venv` Commands
 ```powershell
 cd D:\SDP-2\VoteDin
 
