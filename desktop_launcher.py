@@ -1,8 +1,11 @@
 """
-VoteDin Local Desktop Application Launcher (PyWebView + Embedded Waitress Server)
-Runs Django locally inside a native Windows desktop window.
+VoteDin Local Desktop Application Launcher (PyWebView + Waitress Server)
+Reuses an already-running VoteDin server on the configured port if healthy;
+otherwise starts an embedded Waitress server and opens a native Windows desktop window
+with persistent local storage (for Recent Accounts username-only history).
 """
 import argparse
+import json
 import os
 import socket
 import sys
@@ -25,6 +28,17 @@ from waitress import create_server  # noqa: E402
 from votedin_project.wsgi import application  # noqa: E402
 
 
+def _is_votedin_running(base_url: str, timeout: float = 1.5) -> bool:
+    try:
+        with urllib.request.urlopen(f'{base_url}/health/', timeout=timeout) as resp:
+            if resp.status == 200:
+                payload = json.loads(resp.read().decode('utf-8'))
+                return payload.get('app') == 'VoteDin'
+    except Exception:
+        pass
+    return False
+
+
 def _find_available_port(preferred: int) -> int:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
         if s.connect_ex(('127.0.0.1', preferred)) != 0:
@@ -37,12 +51,9 @@ def _find_available_port(preferred: int) -> int:
 def _wait_for_health(url: str, timeout: float = 15.0) -> bool:
     deadline = time.time() + timeout
     while time.time() < deadline:
-        try:
-            with urllib.request.urlopen(url, timeout=1.5) as resp:
-                if resp.status == 200:
-                    return True
-        except Exception:
-            time.sleep(0.2)
+        if _is_votedin_running(url, timeout=1.5):
+            return True
+        time.sleep(0.2)
     return False
 
 
@@ -52,24 +63,32 @@ def main():
     parser.add_argument('--host', default='127.0.0.1', help='Bind host (use 0.0.0.0 to also accept LAN clients)')
     args = parser.parse_args()
 
-    call_command('migrate', verbosity=0)
+    preferred_url = f'http://127.0.0.1:{args.port}'
+    server = None
 
-    port = _find_available_port(args.port)
-    server = create_server(
-        application,
-        host=args.host,
-        port=port,
-        threads=settings.VOTEDIN_WAITRESS_THREADS,
-    )
+    if _is_votedin_running(preferred_url):
+        base_url = preferred_url
+        print(f'[VoteDin Desktop] Reusing running VoteDin server at {base_url}')
+    else:
+        call_command('migrate', verbosity=0)
+        port = _find_available_port(args.port)
+        server = create_server(
+            application,
+            host=args.host,
+            port=port,
+            threads=settings.VOTEDIN_WAITRESS_THREADS,
+        )
+        server_thread = threading.Thread(target=server.run, daemon=True)
+        server_thread.start()
 
-    server_thread = threading.Thread(target=server.run, daemon=True)
-    server_thread.start()
+        base_url = f'http://127.0.0.1:{port}'
+        if not _wait_for_health(base_url):
+            print('[VoteDin Desktop] ERROR: Local VoteDin server failed to start within timeout.')
+            server.close()
+            sys.exit(1)
 
-    base_url = f'http://127.0.0.1:{port}'
-    if not _wait_for_health(f'{base_url}/health/'):
-        print('[VoteDin] ERROR: Local VoteDin server failed to start within timeout.')
-        server.close()
-        sys.exit(1)
+    storage_dir = BASE_DIR / '.webview_profile'
+    storage_dir.mkdir(parents=True, exist_ok=True)
 
     window = webview.create_window(
         title='VoteDin — Online Custom Voting System',
@@ -82,13 +101,14 @@ def main():
     )
 
     def _on_closed():
-        try:
-            server.close()
-        except Exception:
-            pass
+        if server is not None:
+            try:
+                server.close()
+            except Exception:
+                pass
 
     window.events.closed += _on_closed
-    webview.start()
+    webview.start(private_mode=False, storage_path=str(storage_dir))
 
 
 if __name__ == '__main__':
