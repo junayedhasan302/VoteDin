@@ -54,6 +54,15 @@ class VotingService:
         - SINGLE_CHOICE: pass candidate_ids=[id]
         - MULTIPLE_CHOICE: pass candidate_ids=[id1, id2, ...]
         - RANKED_CHOICE: pass ranked_choices={candidate_id: rank_int, ...}
+
+        Banglish Beginner Note:
+        - `with transaction.atomic():` mane holo puro block ta ekta single kaj;
+          majhpothe kono error hole kono partial data DB te save hobe na (rollback hobe).
+        - Ekjon voter double-click korle ba 2 tab theke eksathe vote dile,
+          BallotParticipation er UniqueConstraint(election, voter) IntegrityError diye
+          2nd vote ta block kore dey.
+        - Secret Ballot: BallotParticipation e voter ache kintu candidate nei;
+          AnonymousVote e candidate ache kintu voter nei.
         """
         with transaction.atomic():
             # Re-fetch fresh election state inside transaction

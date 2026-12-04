@@ -97,6 +97,14 @@ class EligibilityService:
 
     @classmethod
     def evaluate(cls, election, user) -> EligibilityResult:
+        """
+        Banglish Beginner Note:
+        - Ei function decide kore ekjon voter kono election e vote dite parbe kina.
+        - Frontend (JS/HTML) theke pathano eligibility kokhonoi trust kora jabe na;
+          tai vote dewar age backend e abar eta run kora hoy.
+        - Prothome mandatory gate (active account + verified identity) check hoy,
+          tarpor AND/OR rule check hoy.
+        """
         reasons = []
         passed = []
 

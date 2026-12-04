@@ -131,6 +131,12 @@ def voter_election_detail_view(request, slug):
 
 @voter_required
 def voter_cast_vote_view(request, slug):
+    """
+    Banglish Beginner Note:
+    - `slug` URL theke ase; amra `exclude(status='DRAFT')` korechi jaate voter
+      kono draft election er URL guess kore vote dite na pare.
+    - Vote submit (`POST`) hole sob validation backend e `VotingService.cast_vote()` kore.
+    """
     election = get_object_or_404(
         Election.objects.exclude(status=Election.ElectionStatus.DRAFT),
         slug=slug,
