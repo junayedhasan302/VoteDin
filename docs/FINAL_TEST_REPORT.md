@@ -7,7 +7,7 @@
 
 ## 1. Automated Django Test Suite (`manage.py test -v 2`)
 
-**Result:** **23 / 23 Tests PASSED** (0 Failures, 0 Errors) in **34.184 seconds**.
+**Result:** **24 / 24 Tests PASSED** (0 Failures, 0 Errors) in **33.549 seconds**.
 
 | Suite | Test Case | Status |
 |---|---|---|
@@ -34,6 +34,7 @@
 | `core.tests_expanded` | `test_complete_end_to_end_election_lifecycle` | **PASS** |
 | `core.tests_expanded` | `test_live_summary_and_database_management_access` | **PASS** |
 | `core.tests_expanded` | `test_isolated_backup_and_restore_roundtrip` | **PASS** |
+| `core.tests_expanded` | `test_tap_to_login_env_gate_and_roles` | **PASS** |
 
 ---
 
@@ -51,7 +52,10 @@
 3. **Isolated Clean Testing Database Script (`scripts/init_clean_test_db.py`):**
    - Verified creating `db_test_clean.sqlite3` with 1 Super Admin (`users=1`, `elections=0`) without touching `db.sqlite3`.
 4. **Backup Verification (`manage.py backup_db --type MANUAL`):**
-   - Created `backups/votedin_backup_20261124_021140_manual.sqlite3` (634,880 bytes, `valid=True`, `PRAGMA integrity_check = ok`).
+   - Created `backups/votedin_backup_20261124_021140_manual.sqlite3` (634,880 bytes, `valid=True`, `PRAGMA integrity_check = ok`) and `backups/votedin_backup_20261205_004645_manual.sqlite3` (647,168 bytes, `valid=True`).
+5. **Standalone Windows Executable (`dist\VoteDin\VoteDin.exe`):**
+   - Built via `pyinstaller --noconfirm --clean VoteDin.spec`.
+   - Verified `VoteDin.exe --headless-check --port 8095` exited with code `0`, automatically initializing `.env`, `db.sqlite3` (606,208 bytes), and `first_run_admin.txt` cleanly.
 
 ---
 
