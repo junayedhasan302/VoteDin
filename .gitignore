@@ -41,3 +41,8 @@ backups/
 Thumbs.db
 *.swp
 *.swo
+
+# Test & Coverage Artifacts
+.coverage
+htmlcov/
+.pytest_cache/
