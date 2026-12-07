@@ -88,7 +88,11 @@ $env:DB_NAME="db_test_clean.sqlite3"; .\.venv\Scripts\python.exe manage.py runse
 - [docs/FINAL_TEST_REPORT.md](docs/FINAL_TEST_REPORT.md) — Automated & smoke test results
 - [docs/ADMIN_GUIDE.md](docs/ADMIN_GUIDE.md) — Super Admin, Admin, Manager & Judge workflow
 - [docs/USER_GUIDE.md](docs/USER_GUIDE.md) — Voter registration, Tap-to-Login & voting guide
+- [docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md) — Presentation & live demo walkthrough
+- [docs/BANGLISH_BEGINNER_GUIDE.md](docs/BANGLISH_BEGINNER_GUIDE.md) — Beginner-friendly Banglish architecture guide
 - [docs/INSTALLATION_GUIDE.md](docs/INSTALLATION_GUIDE.md) — Setup, Windows Firewall & LAN troubleshooting
 - [docs/DATABASE.md](docs/DATABASE.md) & [docs/ERD.md](docs/ERD.md) — Schema & Secret Ballot separation
+- [docs/SYSTEM_ARCHITECTURE.md](docs/SYSTEM_ARCHITECTURE.md) & [docs/SRS.md](docs/SRS.md) — Architecture & requirements specification
 - [docs/SECURITY_NOTES.md](docs/SECURITY_NOTES.md) — Security controls & honest limitations
+- [docs/TEST_REPORT.md](docs/TEST_REPORT.md) — Detailed module test coverage report
 - [docs/PROJECT_REPORT_SDP2.md](docs/PROJECT_REPORT_SDP2.md) & [docs/VoteDin_SDP2_Presentation.pptx](docs/VoteDin_SDP2_Presentation.pptx) — Academic report & slides
