@@ -1,3 +1,5 @@
+"""Shared upload validation helpers for images and verification documents."""
+
 import os
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -5,6 +7,7 @@ from PIL import Image
 
 
 def validate_image_upload(file_obj):
+    """Validate uploaded image extension, size, and integrity."""
     if not file_obj:
         return
     ext = os.path.splitext(file_obj.name)[1].lower()
@@ -24,6 +27,7 @@ def validate_image_upload(file_obj):
 
 
 def validate_document_upload(file_obj):
+    """Validate uploaded verification document extension, size, and image integrity."""
     if not file_obj:
         return
     ext = os.path.splitext(file_obj.name)[1].lower()
